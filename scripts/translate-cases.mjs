@@ -126,6 +126,7 @@ const SYSTEM = [
   'Translate the user text into natural, precise Simplified Chinese.',
   'Rules: preserve the full meaning without omissions; keep paragraph breaks and list structure;',
   'keep ratios, numbers, and technical tokens (e.g. 9:16, RGB, UI, logo, brand names like LIMORA) as-is;',
+  'IMPORTANT: when the text contains BOTH a [中文] section and an [English] section, translate the COMPLETE text: first reproduce the [中文] section content, then translate the entire [English] section fully; never translate only one section;',
   'output ONLY the translated text - no preamble, no explanations, no quotes, no code fences.'
 ].join(' ');
 
@@ -148,9 +149,21 @@ function cjkRatio(t) {
   const cjk = (t.match(/[\u4e00-\u9fff]/g) || []).length;
   return cjk / t.length;
 }
+// The reference length for the sanity gate: 161 prompts are bilingual
+// ([中文]…[English]…); the [中文] half is a concise restatement, so a faithful
+// translation of the [English] section alone is naturally much shorter than
+// the whole prompt. Compare against the English section when present.
+function gateReferenceLen(en) {
+  const m = /\[English\]([\s\S]*)$/.exec(en || '');
+  return (m ? m[1] : en || '').trim().length || (en || '').length;
+}
 function looksTranslated(zh, en) {
-  if (!zh || zh.length < 30) return false;
-  if (en && zh.length > en.length * 2.5) return false;
+  const ref = gateReferenceLen(en);
+  // proportional floor: short prompts legitimately translate to short zh;
+  // clamp between 10 chars and the fixed 30-char floor for normal prompts.
+  const minLen = Math.min(30, Math.max(10, Math.ceil(ref * 0.6)));
+  if (!zh || zh.length < minLen) return false;
+  if (ref && zh.length > ref * 2.5) return false;
   return cjkRatio(zh) >= 0.15;
 }
 async function translateOnce(prompt) {
