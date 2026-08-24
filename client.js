@@ -214,7 +214,13 @@ window.__ModuleLoader__.load({
               return r2.json();
             });
           }),
-          fetch(BASE + "/style-library.json").then(function (r) { if (!r.ok) throw new Error("style-library.json " + r.status); return r.json(); })
+          fetch(BASE + "/style-library.json").then(function (r) {
+            if (r.ok) return r.json();
+            // during dataset provisioning every data route answers 503 — route
+            // that to the download-progress UI instead of a hard error
+            if (r.status === 503) throw pending(r);
+            throw new Error("style-library.json " + r.status);
+          })
         ]).catch(function (err) {
           dataPromise = null;
           throw err;

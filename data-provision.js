@@ -4,7 +4,7 @@
 import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { mkdir, rename, rm, stat } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,7 +25,18 @@ export const dataState = { phase: 'idle', received: 0, total: 0, files: 0, error
 let dataProvision = null;
 
 export async function isDataRoot(root) {
-  return stat(join(root, 'cases.json')).then(() => true, () => false);
+  // A usable root must hold a REAL dataset, not just a cases.json file: the
+  // file has to be substantial and parse into a non-empty cases array. This
+  // rejects empty/partial/corrupt caches (e.g. a 2-byte "{}" left by an
+  // interrupted provisioning) instead of trusting them blindly.
+  try {
+    const info = await stat(join(root, 'cases.json'));
+    if (!info.isFile() || info.size < 64) return false;
+    const payload = JSON.parse(await readFile(join(root, 'cases.json'), 'utf8'));
+    return Array.isArray(payload.cases) && payload.cases.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 /** Stream-to-file download with byte accounting. Size is uncapped by design:
