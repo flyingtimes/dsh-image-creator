@@ -1,6 +1,6 @@
 {
   "name": "dsh-image-creator",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "GPT-Image2 提示词画廊 — DeepSeek Harness web client plugin: a floating gallery over the awesome-gpt-image-2 dataset, with search, category/style/scene filters, AI semantic search via the session's LLM, zh/en prompt toggle, and one-click local image generation via ollama.",
   "type": "module",
   "main": "index.js",

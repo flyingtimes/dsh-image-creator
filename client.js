@@ -170,7 +170,55 @@ window.__ModuleLoader__.load({
       ".igc-try-placeholder{color:#5c6b85;font-size:13px;text-align:center;line-height:1.9;padding:0 30px}",
       ".igc-try-busy{color:#9fd0ff;animation:igcPulse 1.2s ease-in-out infinite}",
       "@keyframes igcPulse{0%,100%{opacity:.45}50%{opacity:1}}",
-      ".igc-try-err{color:#ff9c9c;font-size:12px;line-height:1.7;word-break:break-all}"
+      ".igc-try-err{color:#ff9c9c;font-size:12px;line-height:1.7;word-break:break-all}",
+      // ── template studio (shadcn-inspired: segmented controls, switches,
+      //    swatches, soft cards, one accent) ──────────────────────────────
+      ".igc-studio{position:fixed;inset:0;z-index:10040;display:none;align-items:center;justify-content:center;background:rgba(3,8,20,.66);backdrop-filter:blur(7px)}",
+      ".igc-studio[data-open]{display:flex}",
+      ".igc-st-card{width:min(1140px,95vw);height:min(780px,91vh);display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(159,208,255,.16);background:linear-gradient(180deg,#0d1626,#0a111e);box-shadow:0 24px 80px rgba(0,0,0,.55);overflow:hidden;animation:igcStIn .18s ease-out}",
+      "@keyframes igcStIn{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}",
+      ".igc-st-head{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid rgba(159,208,255,.12)}",
+      ".igc-st-title{font-size:15px;font-weight:700;color:#e8eefc;letter-spacing:.02em}",
+      ".igc-st-sub{font-size:12px;color:#8291ad}",
+      ".igc-st-x{margin-left:auto;width:30px;height:30px;border-radius:9px;border:1px solid rgba(159,208,255,.25);background:transparent;color:#9fd0ff;cursor:pointer;font-size:13px;line-height:1}",
+      ".igc-st-x:hover{background:rgba(159,208,255,.15)}",
+      ".igc-st-body{flex:1;min-height:0;display:flex}",
+      ".igc-st-left{flex:0 0 344px;overflow-y:auto;padding:16px 16px 22px;border-right:1px solid rgba(159,208,255,.12)}",
+      ".igc-st-right{flex:1;min-width:0;display:flex;flex-direction:column;padding:16px 18px;gap:10px;overflow:hidden}",
+      ".igc-st-label{display:flex;align-items:center;gap:8px;font-size:10.5px;font-weight:700;letter-spacing:.1em;color:#7d8ca6;margin:0 0 8px;text-transform:uppercase}",
+      ".igc-st-field{margin-bottom:15px}",
+      ".igc-st-hint{font-size:11px;color:#5f6f8a;margin-top:5px}",
+      ".igc-seg{display:inline-flex;padding:3px;gap:2px;border-radius:10px;background:rgba(148,163,184,.10);border:1px solid rgba(148,163,184,.14)}",
+      ".igc-seg button{border:none;background:transparent;color:#9aa7bf;font-size:12px;padding:5px 12px;border-radius:8px;cursor:pointer;transition:all .15s;font-weight:500}",
+      ".igc-seg button:hover{color:#dbe7ff}",
+      ".igc-seg button[data-on]{background:var(--dsw-alias-interactive-bg-hover,#1f2c44);color:#fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}",
+      ".igc-swrow{display:flex;gap:9px;align-items:center}",
+      ".igc-swatch{width:27px;height:27px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;transition:all .15s}",
+      ".igc-swatch:hover{transform:scale(1.12)}",
+      ".igc-swatch[data-on]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.14)}",
+      ".igc-swname{font-size:11.5px;color:#8291ad;margin-left:2px}",
+      ".igc-switch{position:relative;width:38px;height:22px;border-radius:999px;background:rgba(148,163,184,.22);border:1px solid rgba(148,163,184,.18);cursor:pointer;transition:background .18s;flex:none}",
+      ".igc-switch::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#cbd5e1;transition:all .18s}",
+      ".igc-switch[data-on]{background:var(--igc-sw,#3b82f6);border-color:transparent}",
+      ".igc-switch[data-on]::after{left:17px;background:#fff}",
+      ".igc-swrow .igc-swname{flex:1}",
+      ".igc-st-left input[type=range]{width:100%;accent-color:#3b82f6;cursor:pointer}",
+      ".igc-preset{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}",
+      ".igc-preset button{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;border:1px solid rgba(159,208,255,.20);background:rgba(159,208,255,.06);color:#cfe3ff;font-size:12.5px;cursor:pointer;transition:all .15s}",
+      ".igc-preset button:hover{background:rgba(159,208,255,.16);transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.3)}",
+      ".igc-st-select{width:100%;padding:8px 10px;border-radius:10px;border:1px solid rgba(148,163,184,.22);background:rgba(148,163,184,.08);color:#dbe7ff;font-size:13px;outline:none}",
+      ".igc-st-select:focus{border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.22)}",
+      ".igc-mockwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:14px;border:1px dashed rgba(159,208,255,.18);background:radial-gradient(120% 100% at 50% 0%,rgba(159,208,255,.07),rgba(2,8,20,.35));overflow:auto;padding:16px}",
+      ".igc-promptbox{flex:none;height:148px;border-radius:12px;border:1px solid rgba(159,208,255,.14);background:rgba(2,8,20,.55);padding:11px 14px;font:12px/1.8 ui-monospace,Menlo,Consolas,monospace;color:#b9d1ef;overflow:auto;white-space:pre-wrap;word-break:break-word}",
+      ".igc-st-actions{display:flex;gap:10px;align-items:center}",
+      ".igc-st-primary{padding:9px 20px;border-radius:10px;border:none;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font-weight:600;font-size:13px;cursor:pointer;box-shadow:0 4px 16px rgba(37,99,235,.42);transition:all .15s}",
+      ".igc-st-primary:hover{filter:brightness(1.1);transform:translateY(-1px)}",
+      ".igc-st-ghost{padding:9px 15px;border-radius:10px;border:1px solid rgba(159,208,255,.25);background:transparent;color:#9fd0ff;cursor:pointer;font-size:13px;transition:all .15s}",
+      ".igc-st-ghost:hover{background:rgba(159,208,255,.12)}",
+      ".igc-mframe{position:relative;background:var(--mb,#fff);border-radius:24px;border:1px solid rgba(148,163,184,.28);box-shadow:0 18px 55px rgba(0,0,0,.55);overflow:hidden;transition:all .25s ease}",
+      ".igc-macbar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:1px solid var(--mline);background:var(--mchrome)}",
+      ".igc-macdot{width:9px;height:9px;border-radius:50%}",
+      ".igc-macurl{flex:1;margin-left:8px;height:16px;border-radius:8px;background:var(--murl);font-size:8px;color:var(--msub);display:flex;align-items:center;justify-content:center}"
     ].join("");
     if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=\"" + CSS_TAG + "\"]") === null) {
       var styleTag = document.createElement("style");
@@ -402,6 +450,7 @@ window.__ModuleLoader__.load({
       var [visible, setVisible] = React.useState(PAGE_SIZE);
       var [previewId, setPreviewId] = React.useState(null);
       var [tryId, setTryId] = React.useState(null);
+      var [studioTpl, setStudioTpl] = React.useState(null);
       var [guideOpen, setGuideOpen] = React.useState(false);
       var gridRef = React.useRef(null);
 
@@ -491,7 +540,9 @@ window.__ModuleLoader__.load({
       // the environment guide instead of the generate panel.
       var openTry = function (id) { if (genReady) setTryId(id); else setGuideOpen(true); };
       var previewCase = previewId === null ? null : (cases.filter(function (c) { return c.id === previewId; })[0] || null);
-      var tryCase = tryId === null ? null : (cases.filter(function (c) { return c.id === tryId; })[0] || null);
+      // tryId is either a dataset case id OR a synthetic studio case object
+      // (launched from the template studio, not present in cases)
+      var tryCase = tryId === null ? null : (typeof tryId === "object" ? tryId : (cases.filter(function (c) { return c.id === tryId; })[0] || null));
 
       React.useEffect(function () {
         function onKey(e) {
@@ -631,7 +682,7 @@ window.__ModuleLoader__.load({
             jsx.jsx("span", { className: "igc-section-note", children: "从真实案例提炼，含结构、约束和防坑经验" })
           ] }),
           jsx.jsx("div", { className: "igc-tpl-grid", children: lib.templates.map(function (t) {
-            return jsx.jsx(TemplateCard, { tpl: t, lib: lib, cases: cases, onOpenCase: openCase }, t.id);
+            return jsx.jsx(TemplateCard, { tpl: t, lib: lib, cases: cases, onOpenCase: openCase, onStudio: STUDIO_SCHEMA[t.id] ? function () { setStudioTpl(t); } : undefined }, t.id);
           }) })
         ] }),
 
@@ -651,6 +702,14 @@ window.__ModuleLoader__.load({
         jsx.jsx(TryPanel, {
           caseItem: tryCase,
           onClose: function () { setTryId(null); }
+        }),
+        jsx.jsx(TemplateStudio, {
+          tpl: studioTpl,
+          onClose: function () { setStudioTpl(null); },
+          onLaunch: function (synthetic) {
+            setStudioTpl(null);
+            if (genReady) setTryId(synthetic); else setGuideOpen(true);
+          }
         }),
         jsx.jsx(GuidePanel, {
           open: guideOpen,
@@ -732,7 +791,318 @@ window.__ModuleLoader__.load({
           ] }) : null,
           jsx.jsxs("div", { className: "igc-card-actions", children: [
             jsx.jsx("button", { type: "button", className: "igc-act", onClick: function () { setExpanded(!expanded); }, children: expanded ? "收起" : "展开防坑指南" }),
+            props.onStudio ? jsx.jsx("button", { type: "button", className: "igc-act", style: { borderColor: "rgba(159,208,255,.5)", color: "#9fd0ff", background: "rgba(159,208,255,.10)" }, onClick: props.onStudio, children: "⚙ 配置生成" }) : null,
             jsx.jsx("a", { className: "igc-act igc-act-ghost", href: safeUrl(docUrl), target: "_blank", rel: "noreferrer", title: "打开模板文档", children: "打开模板 ↗" })
+          ] })
+        ] })
+      ] });
+    }
+
+    // ───────────────────────── template studio ─────────────────────────
+    // Configurable prompt playground for industrial templates. Starts with the
+    // UI-screenshot template: left = shadcn-style form + presets, right = a
+    // live pure-CSS device mock + the composed bilingual prompt.
+    var STUDIO_SCHEMA = {
+      "ui-screenshot-system": {
+        controls: [
+          { key: "platform", label: "设备平台", type: "select", options: ["iPhone", "Android 手机", "iPad", "Mac 浏览器"] },
+          { key: "appType", label: "界面类型", type: "select", options: ["音乐播放器", "银行理财", "社交信息流", "数据看板", "天气", "电商商品页", "聊天"] },
+          { key: "theme", label: "主题", type: "segment", options: ["浅色", "深色"] },
+          { key: "accent", label: "强调色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["9:16", "1:1", "4:3", "16:9"] },
+          { key: "density", label: "信息密度", type: "range", min: 1, max: 3, step: 1, ticks: ["留白", "均衡", "紧凑"] },
+          { key: "textLang", label: "画面文字语言", type: "select", options: ["简体中文", "English", "中英混排"] },
+          { key: "statusBar", label: "状态栏（时间/信号/电量）", type: "switch" },
+          { key: "tabBar", label: "底部 Tab 导航", type: "switch" },
+          { key: "search", label: "顶部搜索框", type: "switch" },
+          { key: "comments", label: "评论/互动层", type: "switch" }
+        ],
+        defaults: { platform: "iPhone", appType: "音乐播放器", theme: "深色", accent: "blue", ratio: "9:16", density: 2, textLang: "简体中文", statusBar: true, tabBar: true, search: false, comments: false },
+        presets: [
+          { name: "深夜音乐", icon: "🎧", patch: { appType: "音乐播放器", platform: "iPhone", theme: "深色", accent: "violet", ratio: "9:16", statusBar: true, tabBar: true, search: false, comments: false, density: 2 } },
+          { name: "极简银行", icon: "🏦", patch: { appType: "银行理财", platform: "iPhone", theme: "浅色", accent: "emerald", density: 1, ratio: "9:16", statusBar: true, tabBar: true, search: false, comments: false } },
+          { name: "社媒信息流", icon: "📱", patch: { appType: "社交信息流", platform: "iPhone", theme: "浅色", accent: "rose", comments: true, search: true, statusBar: true, tabBar: true, density: 3 } },
+          { name: "SaaS 数据看板", icon: "📊", patch: { appType: "数据看板", platform: "Mac 浏览器", theme: "深色", accent: "blue", ratio: "16:9", density: 3, statusBar: false, tabBar: false, search: false, comments: false } },
+          { name: "天气一屏", icon: "⛅", patch: { appType: "天气", platform: "iPhone", theme: "深色", accent: "amber", density: 1, ratio: "9:16", statusBar: true, tabBar: false, search: false, comments: false } },
+          { name: "电商商品页", icon: "🛍️", patch: { appType: "电商商品页", platform: "iPhone", theme: "浅色", accent: "rose", density: 3, comments: true, statusBar: true, tabBar: true, search: false } },
+          { name: "Mac 网页应用", icon: "🖥️", patch: { appType: "数据看板", platform: "Mac 浏览器", theme: "浅色", accent: "violet", ratio: "16:9", density: 2, statusBar: false, tabBar: false, search: true, comments: false } }
+        ]
+      }
+    };
+    var ACCENTS = { blue: "#3b82f6", violet: "#8b5cf6", emerald: "#10b981", rose: "#f43f5e", amber: "#f59e0b" };
+    var APP_EN = { "音乐播放器": "music player app", "银行理财": "personal banking app", "社交信息流": "social media feed app", "数据看板": "SaaS analytics dashboard", "天气": "weather app", "电商商品页": "e-commerce product detail page", "聊天": "messaging app" };
+    var PLAT_EN = { "iPhone": "an iPhone", "Android 手机": "an Android phone", "iPad": "an iPad", "Mac 浏览器": "a macOS Safari browser window" };
+    var DENSITY_EN = { 1: "airy spacious layout with generous whitespace", 2: "balanced layout", 3: "dense information-rich layout" };
+
+    function studioCompose(v) {
+      var chrome = [];
+      if (v.statusBar) chrome.push("system status bar (time, signal, battery)");
+      if (v.search) chrome.push("top search bar");
+      if (v.tabBar) chrome.push("bottom tab navigation with icons");
+      if (v.comments) chrome.push("comment/interaction layer with avatars and like counts");
+      var langEn = v.textLang === "简体中文" ? "Simplified Chinese" : v.textLang === "English" ? "English" : "mixed Chinese and English";
+      var en = "High-fidelity UI screenshot of a " + (APP_EN[v.appType] || "mobile app") + " running on " + (PLAT_EN[v.platform] || "a phone")
+        + ", " + (v.theme === "深色" ? "dark" : "light") + " mode, " + v.accent + " accent color, " + (DENSITY_EN[v.density] || "balanced layout")
+        + ", " + v.ratio + " aspect ratio. Visible UI chrome: " + (chrome.length ? chrome.join("; ") : "minimal chrome, content-first")
+        + ". All on-screen text in " + langEn + ". Photorealistic screen rendering, crisp legible typography, pixel-perfect grid alignment, modern flat design with subtle depth and shadows, production-quality UI polish.";
+      var chromeZh = [];
+      if (v.statusBar) chromeZh.push("系统状态栏（时间/信号/电量）");
+      if (v.search) chromeZh.push("顶部搜索框");
+      if (v.tabBar) chromeZh.push("底部 Tab 图标导航");
+      if (v.comments) chromeZh.push("评论互动层（头像/点赞数）");
+      var zh = (v.platform === "Mac 浏览器" ? "macOS 浏览器窗口中的" : v.platform + "上的") + "高保真 UI 截图："
+        + v.appType + "，" + v.theme + "模式，" + v.accent + "强调色，" + (v.density === 1 ? "大量留白" : v.density === 3 ? "信息密集" : "均衡") + "布局，" + v.ratio + " 画幅。"
+        + "可见 UI 元素：" + (chromeZh.length ? chromeZh.join("；") : "极简，内容优先") + "。画面文字为" + v.textLang
+        + "。真实感屏幕渲染、清晰可读的排版、像素级对齐、现代扁平设计、生产级界面质感。";
+      return { en: en, zh: zh };
+    }
+
+    // live pure-CSS device mock driven by the current config values
+    function MockScreen(props) {
+      var v = props.v;
+      var dark = v.theme === "深色";
+      var ac = ACCENTS[v.accent] || "#3b82f6";
+      var T = dark
+        ? { bg: "#0b1220", card: "rgba(255,255,255,.055)", text: "#e6edf7", sub: "#5d6b84", line: "rgba(148,163,184,.16)", chrome: "#111a2c", url: "rgba(148,163,184,.12)" }
+        : { bg: "#f5f7fb", card: "#ffffff", text: "#101828", sub: "#66738c", line: "#e4e9f2", chrome: "#e8ecf3", url: "rgba(15,23,42,.06)" };
+      var gap = v.density === 1 ? 13 : v.density === 3 ? 6 : 9;
+      var pad = v.density === 1 ? 16 : v.density === 3 ? 9 : 12;
+      var mac = v.platform === "Mac 浏览器";
+      var dims = { "9:16": [224, 400], "1:1": [330, 330], "4:3": [392, 294], "16:9": [428, 241] }[v.ratio] || [224, 400];
+      var W = mac ? 470 : dims[0], H = mac ? 330 : dims[1];
+      var zh = v.textLang !== "English";
+      var en_ = v.textLang !== "简体中文";
+      var L = function (z, e) { return zh && en_ ? z + " " + e : zh ? z : e; };
+
+      var status = v.statusBar ? jsx.jsxs("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px " + pad + "px 2px", fontSize: "8.5px", fontWeight: 700, color: T.text }, children: [
+        jsx.jsx("span", { children: "9:41" }),
+        jsx.jsxs("span", { style: { display: "flex", gap: 2, alignItems: "flex-end" }, children: [
+          jsx.jsx("i", { style: { width: 2, height: 3, background: T.text, borderRadius: 1, display: "block" } }),
+          jsx.jsx("i", { style: { width: 2, height: 5, background: T.text, borderRadius: 1, display: "block" } }),
+          jsx.jsx("i", { style: { width: 2, height: 7, background: T.text, borderRadius: 1, display: "block" } }),
+          jsx.jsx("i", { style: { width: 10, height: 5, border: "1px solid " + T.text, borderRadius: 1.5, marginLeft: 3, display: "block" } })
+        ] })
+      ] }) : null;
+
+      var search = v.search ? jsx.jsx("div", { style: { margin: pad + "px " + pad + "px 0", height: 20, borderRadius: 999, background: T.card, border: "1px solid " + T.line, display: "flex", alignItems: "center", padding: "0 8px", fontSize: "7.5px", color: T.sub }, children: "🔍 " + L("搜索", "Search") }) : null;
+
+      var body = null;
+      if (v.appType === "音乐播放器") body = jsx.jsxs("div", { style: { padding: pad, display: "flex", flexDirection: "column", gap: gap }, children: [
+        jsx.jsx("div", { style: { width: "58%", aspectRatio: "1", margin: "4px auto 0", borderRadius: 10, background: "linear-gradient(135deg," + ac + ",#1e293b)" } }),
+        jsx.jsx("div", { style: { height: 8, width: "70%", borderRadius: 4, background: T.text, opacity: .9, marginTop: 2 } }),
+        jsx.jsx("div", { style: { height: 5, width: "42%", borderRadius: 3, background: T.sub } }),
+        jsx.jsx("div", { style: { height: 3, borderRadius: 2, background: T.line }, children: jsx.jsx("i", { style: { display: "block", width: "38%", height: "100%", background: ac, borderRadius: 2 } }) }),
+        jsx.jsxs("div", { style: { display: "flex", justifyContent: "center", alignItems: "center", gap: 14, marginTop: 1 }, children: [
+          jsx.jsx("i", { style: { width: 7, height: 7, borderTop: "2px solid " + T.text, borderLeft: "2px solid " + T.text, transform: "rotate(-45deg)", display: "block" } }),
+          jsx.jsx("i", { style: { width: 22, height: 22, borderRadius: "50%", background: ac, display: "block" } }),
+          jsx.jsx("i", { style: { width: 7, height: 7, borderTop: "2px solid " + T.text, borderRight: "2px solid " + T.text, transform: "rotate(45deg)", display: "block" } })
+        ] })
+      ] });
+      else if (v.appType === "银行理财") body = jsx.jsxs("div", { style: { padding: pad, display: "flex", flexDirection: "column", gap: gap }, children: [
+        jsx.jsx("div", { style: { fontSize: "7px", color: T.sub }, children: L("总资产", "Total balance") }),
+        jsx.jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: 6 }, children: [
+          jsx.jsx("span", { style: { fontSize: "16px", fontWeight: 800, color: T.text }, children: "¥ 128,430" }),
+          jsx.jsx("span", { style: { fontSize: "7px", color: ac, fontWeight: 700 }, children: "+2.4%" })
+        ] }),
+        jsx.jsxs("div", { style: { display: "flex", gap: gap }, children: [0, 1, 2].map(function (i) {
+          return jsx.jsxs("div", { style: { flex: 1, borderRadius: 8, background: T.card, border: "1px solid " + T.line, padding: 6, display: "flex", flexDirection: "column", gap: 4, alignItems: "center" }, children: [
+            jsx.jsx("i", { style: { width: 12, height: 12, borderRadius: 6, background: i === 0 ? ac : T.line, display: "block" } }),
+            jsx.jsx("i", { style: { width: "70%", height: 3, borderRadius: 2, background: T.line, display: "block" } })
+          ] }, i);
+        }) }),
+        [0, 1, 2].map(function (i) {
+          return jsx.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, padding: "5px 0", borderBottom: i < 2 ? "1px solid " + T.line : "none" }, children: [
+            jsx.jsx("i", { style: { width: 14, height: 14, borderRadius: 7, background: T.line, display: "block" } }),
+            jsx.jsxs("div", { style: { flex: 1 }, children: [
+              jsx.jsx("i", { style: { display: "block", width: "52%", height: 4, borderRadius: 2, background: T.text, opacity: .8, marginBottom: 3 } }),
+              jsx.jsx("i", { style: { display: "block", width: "30%", height: 3, borderRadius: 2, background: T.line } })
+            ] }),
+            jsx.jsx("i", { style: { width: 24, height: 4, borderRadius: 2, background: T.text, opacity: .7, display: "block" } })
+          ] }, "t" + i);
+        })
+      ] });
+      else if (v.appType === "社交信息流") body = jsx.jsxs("div", { style: { padding: pad, display: "flex", flexDirection: "column", gap: gap }, children: [
+        jsx.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center" }, children: [
+          jsx.jsx("i", { style: { width: 16, height: 16, borderRadius: 8, background: ac, display: "block" } }),
+          jsx.jsxs("div", { style: { flex: 1 }, children: [
+            jsx.jsx("i", { style: { display: "block", width: "40%", height: 4, borderRadius: 2, background: T.text, marginBottom: 2 } }),
+            jsx.jsx("i", { style: { display: "block", width: "24%", height: 3, borderRadius: 2, background: T.line } })
+          ] })
+        ] }),
+        jsx.jsx("i", { style: { display: "block", height: 4, borderRadius: 2, background: T.text, opacity: .75 } }),
+        jsx.jsx("i", { style: { display: "block", height: 4, width: "82%", borderRadius: 2, background: T.text, opacity: .55 } }),
+        jsx.jsx("div", { style: { height: 88, borderRadius: 8, background: "linear-gradient(135deg," + ac + "55," + T.line + ")" } }),
+        v.comments ? [0, 1].map(function (i) {
+          return jsx.jsxs("div", { style: { display: "flex", gap: 5, alignItems: "center" }, children: [
+            jsx.jsx("i", { style: { width: 11, height: 11, borderRadius: 6, background: T.line, display: "block" } }),
+            jsx.jsx("i", { style: { flex: 1, height: 3, borderRadius: 2, background: T.line, display: "block" } }),
+            jsx.jsx("span", { style: { fontSize: "6.5px", color: T.sub }, children: "♥ " + (24 - i * 9) })
+          ] }, "c" + i);
+        }) : jsx.jsxs("div", { style: { display: "flex", gap: 10, fontSize: "7px", color: T.sub }, children: [jsx.jsx("span", { children: "♥ 128" }), jsx.jsx("span", { children: "↻ 36" }), jsx.jsx("span", { children: "⤴ " + L("分享", "Share") })] })
+      ] });
+      else if (v.appType === "数据看板") body = jsx.jsxs("div", { style: { padding: pad, display: "flex", flexDirection: "column", gap: gap }, children: [
+        jsx.jsxs("div", { style: { display: "flex", gap: gap }, children: [
+          ["48.2K", "1,204", "96.4%", "312"].map(function (s, i) {
+            return jsx.jsxs("div", { style: { flex: 1, borderRadius: 8, background: T.card, border: "1px solid " + T.line, padding: 6, display: "flex", flexDirection: "column", gap: 3 }, children: [
+              jsx.jsx("span", { style: { fontSize: "6px", color: T.sub }, children: ["Visits", "Users", "Conv.", "Orders"][i] }),
+              jsx.jsx("span", { style: { fontSize: "9.5px", fontWeight: 800, color: T.text }, children: s })
+            ] }, "s" + i);
+          })
+        ] }),
+        jsx.jsxs("div", { style: { flex: 1, minHeight: 54, borderRadius: 8, background: T.card, border: "1px solid " + T.line, padding: 8, display: "flex", alignItems: "flex-end", gap: 5 }, children: [
+          [34, 52, 41, 68, 58, 82, 73].map(function (h, i) {
+            return jsx.jsx("i", { key: i, style: { flex: 1, height: h + "%", borderRadius: "3px 3px 0 0", background: i === 5 ? ac : T.line, display: "block" } });
+          })
+        ] }),
+        jsx.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", fontSize: "6.5px", color: T.sub }, children: [
+          jsx.jsx("i", { style: { width: 6, height: 6, borderRadius: 3, background: ac, display: "block" } }),
+          jsx.jsx("span", { children: L("近 7 天趋势", "Last 7 days") })
+        ] })
+      ] });
+      else if (v.appType === "天气") body = jsx.jsxs("div", { style: { padding: pad + 4, display: "flex", flexDirection: "column", alignItems: "center", gap: gap }, children: [
+        jsx.jsx("span", { style: { fontSize: "8px", color: T.sub, fontWeight: 600 }, children: L("上海", "Shanghai") }),
+        jsx.jsx("span", { style: { fontSize: "30px", fontWeight: 200, color: T.text, lineHeight: 1 }, children: "23°" }),
+        jsx.jsx("span", { style: { fontSize: "7.5px", color: T.sub }, children: L("多云转晴", "Partly cloudy") }),
+        jsx.jsx("i", { style: { width: 26, height: 26, borderRadius: "50%", background: "linear-gradient(135deg," + ac + ",#fbbf2455)", display: "block", margin: "2px 0" } }),
+        jsx.jsxs("div", { style: { display: "flex", gap: gap, width: "100%", marginTop: 2 }, children: ["今 24°", "一 22°", "二 25°", "三 26°"].map(function (d, i) {
+          return jsx.jsx("div", { key: i, style: { flex: 1, borderRadius: 8, background: T.card, border: "1px solid " + T.line, padding: "5px 0", textAlign: "center", fontSize: "6.5px", color: T.sub } }, d);
+        }) })
+      ] });
+      else if (v.appType === "电商商品页") body = jsx.jsxs("div", { style: { padding: pad, display: "flex", flexDirection: "column", gap: gap }, children: [
+        jsx.jsx("div", { style: { height: 96, borderRadius: 10, background: "linear-gradient(135deg," + ac + "44," + T.line + ")" } }),
+        jsx.jsxs("div", { style: { display: "flex", alignItems: "baseline", gap: 6 }, children: [
+          jsx.jsx("span", { style: { fontSize: "15px", fontWeight: 800, color: ac }, children: "¥299" }),
+          jsx.jsx("span", { style: { fontSize: "7.5px", color: T.sub, textDecoration: "line-through" }, children: "¥399" })
+        ] }),
+        jsx.jsx("i", { style: { height: 5, width: "78%", borderRadius: 3, background: T.text, opacity: .8, display: "block" } }),
+        jsx.jsxs("div", { style: { display: "flex", gap: 4 }, children: [L("包邮", "Free ship"), L("七天退换", "7-day return")].map(function (s, i) {
+          return jsx.jsx("span", { key: i, style: { fontSize: "6.5px", color: ac, border: "1px solid " + ac, borderRadius: 999, padding: "2px 6px" } }, s);
+        }) }),
+        v.comments ? jsx.jsxs("div", { style: { display: "flex", gap: 5, alignItems: "center" }, children: [
+          jsx.jsx("i", { style: { width: 11, height: 11, borderRadius: 6, background: T.line, display: "block" } }),
+          jsx.jsx("span", { style: { fontSize: "6.5px", color: T.sub }, children: L("用户评价 4.9 · 质感一流", "4.9 · Great quality") })
+        ] }) : null,
+        jsx.jsx("div", { style: { height: 20, borderRadius: 999, background: ac, color: "#fff", fontSize: "7.5px", fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center" }, children: L("立即购买", "Buy now") })
+      ] });
+      else body = jsx.jsxs("div", { style: { padding: pad, display: "flex", flexDirection: "column", gap: gap, justifyContent: "flex-end" }, children: [
+        jsx.jsxs("div", { style: { alignSelf: "flex-start", maxWidth: "72%", borderRadius: 10, borderBottomLeftRadius: 3, background: T.card, border: "1px solid " + T.line, padding: "5px 8px", fontSize: "7px", color: T.text }, children: L("周末去爬山吗？", "Hike this weekend?") }),
+        jsx.jsxs("div", { style: { alignSelf: "flex-end", maxWidth: "72%", borderRadius: 10, borderBottomRightRadius: 3, background: ac, padding: "5px 8px", fontSize: "7px", color: "#fff" }, children: L("好啊！带上相机 📷", "Sure! Bring the camera") }),
+        jsx.jsxs("div", { style: { alignSelf: "flex-start", maxWidth: "60%", borderRadius: 10, borderBottomLeftRadius: 3, background: T.card, border: "1px solid " + T.line, padding: "5px 8px", fontSize: "7px", color: T.text }, children: L("十点山脚见 ⛰️", "10am at the trailhead") })
+      ] });
+
+      var tab = v.tabBar ? jsx.jsxs("div", { style: { display: "flex", borderTop: "1px solid " + T.line, padding: "5px 0 7px", background: T.chrome }, children: [0, 1, 2, 3].map(function (i) {
+        return jsx.jsxs("div", { style: { flex: 1, display: "flex", flexDirection: "column", gap: 3, alignItems: "center" }, children: [
+          jsx.jsx("i", { style: { width: 11, height: 11, borderRadius: i === 0 ? 3 : 6, background: i === 0 ? ac : T.line, display: "block" } }),
+          jsx.jsx("i", { style: { width: 12, height: 2.5, borderRadius: 2, background: i === 0 ? ac : T.line, display: "block" } })
+        ] }, i);
+      }) }) : null;
+
+      return jsx.jsxs("div", { className: "igc-mframe", style: { width: W, height: H, "--mb": T.bg, "--mline": T.line, "--mchrome": T.chrome, "--murl": T.url, "--msub": T.sub }, children: [
+        mac ? jsx.jsxs("div", { className: "igc-macbar", children: [
+          jsx.jsx("i", { className: "igc-macdot", style: { background: "#ff5f57" } }),
+          jsx.jsx("i", { className: "igc-macdot", style: { background: "#febc2e" } }),
+          jsx.jsx("i", { className: "igc-macdot", style: { background: "#28c840" } }),
+          jsx.jsx("div", { className: "igc-macurl", children: "yoursite.com" + (v.search ? "/search" : "") })
+        ] }) : status,
+        jsx.jsx("div", { style: { height: H - (mac ? 32 : v.statusBar ? 20 : 0) - (v.tabBar ? 30 : 0), overflow: "hidden" }, children: jsx.jsxs("div", { style: { height: "100%", overflow: "auto" }, children: [search, body] }) }),
+        tab
+      ] });
+    }
+
+    function TemplateStudio(props) {
+      var t = props.tpl;
+      var schema = t && STUDIO_SCHEMA[t.id];
+      var open = !!schema;
+      var [vals, setVals] = React.useState(null);
+      var [presetName, setPresetName] = React.useState("");
+      var [copied, setCopied] = React.useState(false);
+      var [pLang, setPLang] = React.useState("en");
+      React.useEffect(function () {
+        if (schema) { setVals(Object.assign({}, schema.defaults)); setPresetName(""); setCopied(false); }
+      }, [t && t.id]);
+      React.useEffect(function () {
+        if (!open) return undefined;
+        function onKey(e) { if (e.key === "Escape") { e.stopPropagation(); props.onClose(); } }
+        window.addEventListener("keydown", onKey, true);
+        return function () { window.removeEventListener("keydown", onKey, true); };
+      }, [open, props]);
+
+      if (!open || !vals) return jsx.jsx("div", { className: "igc-studio" });
+      var composed = studioCompose(vals);
+      var set = function (k, nv) { setVals(function (prev) { var n = Object.assign({}, prev); n[k] = nv; return n; }); setPresetName(""); };
+      var applyPreset = function (p) { setVals(function (prev) { return Object.assign({}, prev, p.patch); }); setPresetName(p.name); setCopied(false); };
+      var copyPrompt = function () {
+        var text = pLang === "en" ? composed.en : composed.zh;
+        navigator.clipboard && navigator.clipboard.writeText(text).then(function () {
+          setCopied(true);
+          window.setTimeout(function () { setCopied(false); }, 1600);
+        });
+      };
+      var launchTry = function () {
+        var c = { id: "studio-" + t.id + "-" + Date.now(), title: "[" + (presetName || loc(t.title)) + "] " + vals.appType + " · " + vals.platform, prompt: composed.en, prompt_zh: composed.zh, images: [] };
+        props.onLaunch(c);
+      };
+
+      return jsx.jsxs("div", { className: "igc-studio", "data-open": open, onClick: function (e) { if (e.target === e.currentTarget) props.onClose(); }, children: [
+        jsx.jsxs("div", { className: "igc-st-card", role: "dialog", "aria-label": "模板配置工作室", children: [
+          jsx.jsxs("div", { className: "igc-st-head", children: [
+            jsx.jsx("span", { style: { fontSize: 18 }, children: "⚙️" }),
+            jsx.jsxs("div", { children: [
+              jsx.jsx("div", { className: "igc-st-title", children: loc(t.title) + " · 配置工作室" }),
+              jsx.jsx("div", { className: "igc-st-sub", children: "左侧调整参数，右侧实时预览并生成提示词" })
+            ] }),
+            jsx.jsx("button", { type: "button", className: "igc-st-x", onClick: props.onClose, "aria-label": "关闭", children: "✕" })
+          ] }),
+          jsx.jsxs("div", { className: "igc-st-body", children: [
+            jsx.jsxs("div", { className: "igc-st-left", children: [
+              jsx.jsx("div", { className: "igc-st-label", children: "✨ 推荐预设" }),
+              jsx.jsx("div", { className: "igc-preset", children: schema.presets.map(function (p) {
+                return jsx.jsxs("button", { type: "button", key: p.name, onClick: function () { applyPreset(p); }, style: presetName === p.name ? { background: "rgba(159,208,255,.22)", borderColor: "rgba(159,208,255,.5)" } : undefined, children: [jsx.jsx("span", { children: p.icon }), p.name] });
+              }) }),
+              jsx.jsx("div", { style: { height: 10 } }),
+              schema.controls.map(function (ctl) {
+                return jsx.jsxs("div", { className: "igc-st-field", key: ctl.key, children: [
+                  jsx.jsx("div", { className: "igc-st-label", children: ctl.label }),
+                  ctl.type === "select" ? jsx.jsx("select", { className: "igc-st-select", value: vals[ctl.key], onChange: function (e) { set(ctl.key, e.target.value); }, children: ctl.options.map(function (o) { return jsx.jsx("option", { value: o, children: o }, o); }) })
+                    : ctl.type === "segment" ? jsx.jsx("div", { className: "igc-seg", children: ctl.options.map(function (o) {
+                        return jsx.jsx("button", { type: "button", key: o, "data-on": vals[ctl.key] === o ? "1" : undefined, onClick: function () { set(ctl.key, o); }, children: o });
+                      }) })
+                    : ctl.type === "color" ? jsx.jsx("div", { className: "igc-swrow", children: ctl.options.map(function (o) {
+                        return jsx.jsx("button", { type: "button", key: o.v, className: "igc-swatch", "data-on": vals[ctl.key] === o.v ? "1" : undefined, style: { background: o.c }, title: o.n, "aria-label": o.n, onClick: function () { set(ctl.key, o.v); } });
+                      }) })
+                    : ctl.type === "range" ? jsx.jsxs("div", { children: [
+                        jsx.jsx("input", { type: "range", min: ctl.min, max: ctl.max, step: ctl.step, value: vals[ctl.key], onChange: function (e) { set(ctl.key, Number(e.target.value)); } }),
+                        jsx.jsxs("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "10px", color: "#5f6f8a" }, children: ctl.ticks.map(function (tk) { return jsx.jsx("span", { children: tk }, tk); }) })
+                      ] })
+                    : jsx.jsxs("label", { className: "igc-swrow", style: { cursor: "pointer" }, children: [
+                        jsx.jsx("span", { className: "igc-switch", "data-on": vals[ctl.key] ? "1" : undefined, style: { "--igc-sw": ACCENTS[vals.accent] || "#3b82f6" }, onClick: function (e) { e.preventDefault(); set(ctl.key, !vals[ctl.key]); } }),
+                        jsx.jsx("span", { className: "igc-swname", children: vals[ctl.key] ? "已启用" : "已关闭" })
+                      ] })
+                ] });
+              }),
+              jsx.jsx("div", { className: "igc-st-hint", children: "提示：预设是一键起点，任何参数都可继续微调；右侧提示词与预览会实时跟随变化。" })
+            ] }),
+            jsx.jsxs("div", { className: "igc-st-right", children: [
+              jsx.jsx("div", { className: "igc-st-label", children: "🖥 实时预览（结构示意）" }),
+              jsx.jsx("div", { className: "igc-mockwrap", children: jsx.jsx(MockScreen, { v: vals }) }),
+              jsx.jsxs("div", { className: "igc-st-label", style: { marginTop: 2 }, children: [
+                "📝 生成提示词",
+                jsx.jsx("span", { style: { flex: 1 } }),
+                jsx.jsx("div", { className: "igc-seg", style: { transform: "scale(.9)" }, children: ["en", "zh"].map(function (l) {
+                  return jsx.jsx("button", { type: "button", key: l, "data-on": pLang === l ? "1" : undefined, onClick: function () { setPLang(l); }, children: l === "en" ? "English" : "中文" });
+                }) })
+              ] }),
+              jsx.jsx("div", { className: "igc-promptbox", children: pLang === "en" ? composed.en : composed.zh }),
+              jsx.jsxs("div", { className: "igc-st-actions", children: [
+                jsx.jsx("button", { type: "button", className: "igc-st-primary", onClick: launchTry, children: "⚡ 试一试" }),
+                jsx.jsx("button", { type: "button", className: "igc-st-ghost", onClick: copyPrompt, children: copied ? "✓ 已复制" : "复制提示词" }),
+                jsx.jsx("span", { style: { fontSize: "11px", color: "#5f6f8a" }, children: "试一试将在生成面板中打开此提示词" })
+              ] })
+            ] })
           ] })
         ] })
       ] });
