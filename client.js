@@ -1,0 +1,1069 @@
+/**
+ * dsh-image-creator — client half.
+ *
+ * A GPT-Image2 prompt gallery over the awesome-gpt-image-2 dataset, modeled
+ * on https://gpt-image2.canghe.ai/: hero metrics, featured strip,
+ * search + category/style/scene filters, a lazy case grid with one-click
+ * prompt copy, a fullscreen case preview (full prompt, source, GitHub,
+ * prev/next), and the industrial template section with guidance/pitfalls.
+ *
+ * Data comes from the host half's routes under /image-gallery
+ * (cases.json, style-library.json, images/*).
+ *
+ * Two surfaces, mirroring raiden-arcade's proven wiring:
+ *   - a launcher badge in the sidebar footer (sidebar.footer.action)
+ *   - a fullscreen overlay (shell.overlay)
+ */
+window.__ModuleLoader__.load({
+  id: "dsh-image-creator",
+  factory: (require) => {
+    var module = { exports: {} };
+    var exports = module.exports;
+    Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
+
+    var React = require("react");
+    var jsx = require("react/jsx-runtime");
+
+    var BASE = "/image-gallery";
+    var PAGE_SIZE = 48;
+    var FEATURED_STRIP = 8;
+
+    // ───────────────────────── styles ─────────────────────────
+    var CSS_TAG = "dsh-image-creator/gallery.css";
+    var CSS = [
+      ".igc-launch{width:100%;height:49px;color:var(--dsw-alias-label-primary,#e8ecf4);cursor:pointer;background:transparent;border:none;border-radius:12px;align-items:center;gap:8px;padding:0 8px 0 6px;font-family:inherit;font-size:14px;display:inline-flex;overflow:hidden}",
+      ".igc-launch:hover{background:var(--dsw-alias-interactive-bg-hover-solid,rgba(255,255,255,.08))}",
+      ".igc-launch[data-active]{background:var(--dsw-alias-interactive-bg-hover,rgba(255,255,255,.12))}",
+      ".igc-launch .igc-bolt{color:var(--dsw-alias-accent,#7ab8ff);flex:none;display:inline-flex}",
+      ".igc-launch-label{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}",
+      ".igc-overlay{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(4,7,15,.45);backdrop-filter:blur(6px);color:#e6ebf5;font-family:ui-sans-serif,system-ui,'PingFang SC','Microsoft YaHei',sans-serif}",
+      ".igc-overlay[data-open]{display:flex}",
+      ".igc-panel{width:min(1280px,96vw);height:min(840px,92vh);border-radius:16px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(159,208,255,.35) transparent;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(15,20,35,.985),rgba(9,13,24,.985));box-shadow:0 24px 80px rgba(0,0,0,.55),0 2px 10px rgba(0,0,0,.35)}",
+      ".igc-topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,.08);background:rgba(10,14,26,.94);backdrop-filter:blur(8px)}",
+      ".igc-topbar-title{font-size:15px;font-weight:700;letter-spacing:.06em;color:#9fd0ff}",
+      ".igc-topbar-sub{font-size:12px;color:#8291ad}",
+      ".igc-topbar-close{margin-left:auto;width:30px;height:30px;border-radius:8px;border:1px solid rgba(159,208,255,.25);background:rgba(159,208,255,.08);color:#e6ebf5;cursor:pointer;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center}",
+      ".igc-topbar-close:hover{background:rgba(159,208,255,.18)}",
+      ".igc-page{max-width:1280px;margin:0 auto;padding:28px 24px 60px}",
+      ".igc-hero{display:flex;flex-direction:column;gap:10px;padding:26px 26px 24px;border:1px solid rgba(255,255,255,.09);border-radius:18px;background:linear-gradient(135deg,rgba(64,120,255,.14),rgba(140,80,255,.08) 55%,rgba(255,255,255,.02))}",
+      ".igc-eyebrow{font-size:12px;letter-spacing:.18em;color:#8fb7ff;text-transform:uppercase}",
+      ".igc-h1{margin:0;font-size:clamp(22px,3.2vw,34px);line-height:1.25;font-weight:800}",
+      ".igc-hero p{margin:0;max-width:70ch;color:#a9b6cf;font-size:14px;line-height:1.7}",
+      ".igc-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}",
+      ".igc-btn{display:inline-flex;align-items:center;gap:7px;border-radius:10px;padding:8px 14px;font-size:13px;font-family:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e6ebf5;text-decoration:none}",
+      ".igc-btn:hover{background:rgba(255,255,255,.1)}",
+      ".igc-btn-primary{background:linear-gradient(135deg,#3f7dff,#7a5cff);border-color:transparent;font-weight:600}",
+      ".igc-btn-primary:hover{filter:brightness(1.12)}",
+      ".igc-metrics{display:flex;flex-wrap:wrap;gap:22px;margin-top:14px}",
+      ".igc-metric{display:flex;align-items:baseline;gap:6px}",
+      ".igc-metric strong{font-size:22px;color:#9fd0ff}",
+      ".igc-metric span{font-size:12px;color:#8291ad}",
+      ".igc-section{margin-top:36px}",
+      ".igc-section-head{display:flex;align-items:baseline;gap:10px;margin-bottom:14px}",
+      ".igc-section-title{font-size:18px;font-weight:700}",
+      ".igc-section-note{font-size:12px;color:#8291ad}",
+      ".igc-strip{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}",
+      ".igc-strip-item{flex:none;width:190px;cursor:pointer;border:1px solid rgba(255,255,255,.1);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.03);transition:transform .15s ease,border-color .15s ease}",
+      ".igc-strip-item:hover{transform:translateY(-3px);border-color:rgba(122,184,255,.5)}",
+      ".igc-strip-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:linear-gradient(135deg,#1a2338,#101627)}",
+      ".igc-strip-cap{padding:8px 10px;font-size:12px;line-height:1.5;min-height:44px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#c6d0e4}",
+      ".igc-strip-badge{position:absolute}",
+      ".igc-filters{position:sticky;top:55px;z-index:10;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(13,18,32,.95);backdrop-filter:blur(8px)}",
+      ".igc-input,.igc-select{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#e6ebf5;border-radius:9px;padding:8px 11px;font-size:13px;font-family:inherit;outline:none;min-width:0}",
+      ".igc-input{flex:1 1 220px}",
+      ".igc-input:focus,.igc-select:focus{border-color:rgba(122,184,255,.6)}",
+      ".igc-select{max-width:220px}",
+      ".igc-count{font-size:12px;color:#8291ad;white-space:nowrap}",
+      ".igc-catchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}",
+      ".igc-chip{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#c6d0e4;border-radius:999px;padding:4px 11px;font-size:12px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:6px}",
+      ".igc-chip:hover{border-color:rgba(122,184,255,.5)}",
+      ".igc-chip[data-on]{background:rgba(63,125,255,.22);border-color:rgba(122,184,255,.7);color:#cfe4ff}",
+      ".igc-chip em{font-style:normal;color:#8291ad;font-size:11px}",
+      ".igc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:16px}",
+      ".igc-card{display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.1);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.03);transition:transform .15s ease,border-color .15s ease}",
+      ".igc-card:hover{transform:translateY(-3px);border-color:rgba(122,184,255,.45)}",
+      ".igc-card-imgwrap{position:relative;cursor:pointer;background:linear-gradient(135deg,#1a2338,#101627)}",
+      ".igc-card-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}",
+      ".igc-card-meta{display:flex;align-items:center;gap:8px;padding:9px 12px 0;font-size:11px;color:#8291ad}",
+      ".igc-cat{color:#9fd0ff;background:rgba(63,125,255,.14);border-radius:6px;padding:2px 7px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".igc-src{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:right}",
+      ".igc-card h3{margin:7px 12px 0;font-size:14px;line-height:1.5;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:42px}",
+      ".igc-card .igc-prompt{margin:6px 12px 0;font-size:12px;line-height:1.65;color:#98a5bf;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}",
+      ".igc-tags{display:flex;flex-wrap:wrap;gap:6px;padding:9px 12px 0}",
+      ".igc-tag{font-size:11px;color:#b9a8ff;background:rgba(140,110,255,.12);border-radius:6px;padding:2px 7px}",
+      ".igc-card-actions{display:flex;gap:8px;align-items:center;padding:10px 12px 12px;margin-top:auto}",
+      ".igc-act{display:inline-flex;align-items:center;gap:6px;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e6ebf5;font-family:inherit;text-decoration:none;white-space:nowrap}",
+      ".igc-act:hover{background:rgba(255,255,255,.12)}",
+      ".igc-act[data-done]{border-color:rgba(110,220,160,.55);color:#8fe6bb}",
+      ".igc-act-primary{background:linear-gradient(135deg,rgba(63,125,255,.9),rgba(122,92,255,.9));border-color:transparent;font-weight:600}",
+      ".igc-act-primary:hover{filter:brightness(1.12);background:linear-gradient(135deg,rgba(63,125,255,.9),rgba(122,92,255,.9))}",
+      ".igc-act-ghost{margin-left:auto;padding:6px 8px}",
+      ".igc-act[data-on]{border-color:rgba(122,184,255,.7);background:rgba(63,125,255,.22);color:#cfe4ff}",
+      ".igc-guide{position:fixed;inset:0;z-index:10025;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(4,7,15,.55);backdrop-filter:blur(4px);color:#e6ebf5;font-family:ui-sans-serif,system-ui,'PingFang SC','Microsoft YaHei',sans-serif}",
+      ".igc-guide[data-open]{display:flex}",
+      ".igc-guide-box{width:min(600px,94vw);max-height:min(600px,90vh);overflow-y:auto;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(15,20,35,.985),rgba(9,13,24,.985));box-shadow:0 24px 80px rgba(0,0,0,.55);padding:20px 22px}",
+      ".igc-guide-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}",
+      ".igc-guide-title{font-size:15px;font-weight:700;color:#9fd0ff;margin:0}",
+      ".igc-guide-close{margin-left:auto;width:30px;height:30px;border-radius:8px;border:1px solid rgba(159,208,255,.25);background:rgba(159,208,255,.08);color:#e6ecf5;cursor:pointer;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center}",
+      ".igc-guide-step{border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:13px 15px;margin-bottom:10px;background:rgba(255,255,255,.03)}",
+      ".igc-guide-step h4{margin:0 0 8px;font-size:14px;color:#e6ebf5}",
+      ".igc-guide-note{font-size:12.5px;color:#a9b6cf;line-height:1.7}",
+      ".igc-guide-ok{color:#7ee2a8;font-weight:600}",
+      ".igc-guide-bad{color:#ffb38a;font-weight:600}",
+      ".igc-guide-cmd{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:rgba(0,0,0,.35);border-radius:8px;padding:9px 11px;margin:9px 0;color:#cfe4ff;overflow-x:auto;white-space:pre}",
+      ".igc-guide-tail{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#8291ad;background:rgba(0,0,0,.3);border-radius:8px;padding:8px 10px;max-height:110px;overflow:auto;white-space:pre-wrap;margin-top:9px}",
+      ".igc-guide-bar{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:10px}",
+      ".igc-guide-bar i{display:block;height:100%;background:linear-gradient(90deg,#3f7dff,#7a5cff)}",
+      ".igc-guide-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}",
+      ".igc-smart{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:9px 12px;border:1px solid rgba(122,184,255,.35);border-radius:10px;background:linear-gradient(135deg,rgba(63,125,255,.14),rgba(140,80,255,.10))}",
+      ".igc-smart-badge{font-size:12px;font-weight:700;color:#9fd0ff;letter-spacing:.04em}",
+      ".igc-smart-q{font-size:13px;color:#dfe7f5;min-width:0;flex:1}",
+      ".igc-smart-clear{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#e6ebf5;border-radius:8px;padding:4px 10px;font-size:12px;cursor:pointer;font-family:inherit}",
+      ".igc-smart-clear:hover{background:rgba(255,255,255,.12)}",
+      ".igc-smart-btn{flex:none;font-size:13px;padding:8px 12px}",
+      ".igc-smart-btn[data-on]{border-color:rgba(122,184,255,.7);background:rgba(63,125,255,.22)}",
+      ".igc-more{display:flex;justify-content:center;margin-top:22px}",
+      ".igc-tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}",
+      ".igc-tpl{border:1px solid rgba(255,255,255,.1);border-radius:14px;overflow:hidden;background:rgba(255,255,255,.03);display:flex;flex-direction:column}",
+      ".igc-tpl-imgwrap{position:relative;cursor:inherit}",
+      ".igc-tpl-img{width:100%;aspect-ratio:16/8;object-fit:cover;display:block;background:linear-gradient(135deg,#1a2338,#101627)}",
+      ".igc-tpl-kind{position:absolute;left:10px;top:10px;font-size:11px;color:#0d1220;background:rgba(159,208,255,.85);border-radius:6px;padding:2px 8px;font-weight:700}",
+      ".igc-tpl-body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}",
+      ".igc-tpl h3{margin:0;font-size:15px;font-weight:700}",
+      ".igc-tpl .igc-desc{margin:0;font-size:12.5px;line-height:1.65;color:#a9b6cf}",
+      ".igc-tpl .igc-usewhen{margin:0;font-size:12px;line-height:1.6;color:#8fb7ff}",
+      ".igc-tpl-list{margin:0;padding-left:18px;font-size:12px;line-height:1.7;color:#98a5bf}",
+      ".igc-tpl-list.warn li{color:#e8b98a}",
+      ".igc-examples{display:flex;flex-wrap:wrap;gap:6px}",
+      ".igc-ex{font-size:11px;cursor:pointer;font-family:inherit;border-radius:6px;padding:3px 8px;border:1px dashed rgba(159,208,255,.4);color:#9fd0ff;background:transparent}",
+      ".igc-ex:hover{background:rgba(63,125,255,.14)}",
+      ".igc-preview{position:fixed;inset:0;z-index:10010;display:none;background:rgba(4,7,15,.82);backdrop-filter:blur(10px)}",
+      ".igc-preview[data-open]{display:flex;align-items:center;justify-content:center;padding:26px}",
+      ".igc-preview-box{display:flex;width:min(1180px,96vw);height:min(760px,90vh);border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#0d1220}",
+      ".igc-preview-imgcol{flex:1.15 1 0;min-width:0;display:flex;align-items:center;justify-content:center;background:#080b14;position:relative}",
+      ".igc-preview-img{max-width:100%;max-height:100%;object-fit:contain;display:block}",
+      ".igc-preview-side{flex:1 1 0;min-width:0;display:flex;flex-direction:column;border-left:1px solid rgba(255,255,255,.1)}",
+      ".igc-preview-head{flex:none;display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}",
+      ".igc-preview-head h3{margin:0;font-size:16px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".igc-nav{width:30px;height:30px;border-radius:8px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:#e6ebf5;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center}",
+      ".igc-nav:hover{background:rgba(255,255,255,.12)}",
+      ".igc-preview-info{flex:none;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12px;color:#8291ad}",
+      ".igc-preview-info a{color:#9fd0ff;text-decoration:none}",
+      ".igc-preview-info a:hover{text-decoration:underline}",
+      ".igc-preview-prompt{flex:1 1 auto;min-height:0;overflow:auto;padding:14px 16px;margin:0;white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.8;color:#c6d0e4}",
+      ".igc-preview-foot{flex:none;display:flex;gap:10px;padding:12px 16px;border-top:1px solid rgba(255,255,255,.08)}",
+      ".igc-empty{padding:60px 0;text-align:center;color:#8291ad;font-size:14px}",
+      ".igc-loading{padding:80px 0;text-align:center;color:#8291ad;font-size:14px;letter-spacing:.1em}",
+      ".igc-try{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:26px;background:rgba(4,7,15,.6);backdrop-filter:blur(8px);color:#e6ebf5;font-family:ui-sans-serif,system-ui,'PingFang SC','Microsoft YaHei',sans-serif}",
+      ".igc-try[data-open]{display:flex}",
+      ".igc-try-box{display:flex;width:min(1180px,95vw);height:min(720px,88vh);border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:#0d1220;box-shadow:0 24px 80px rgba(0,0,0,.55)}",
+      ".igc-try-left{flex:1 1 46%;min-width:0;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.1)}",
+      ".igc-try-head{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px;font-weight:700}",
+      ".igc-try-head span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+      ".igc-try-close{width:30px;height:30px;border-radius:8px;border:1px solid rgba(159,208,255,.25);background:rgba(159,208,255,.08);color:#e6ebf5;cursor:pointer;font-size:13px;display:inline-flex;align-items:center;justify-content:center}",
+      ".igc-try-close:hover{background:rgba(159,208,255,.18)}",
+      ".igc-try-textarea{flex:1 1 auto;min-height:0;width:100%;resize:none;border:none;outline:none;background:transparent;color:#c6d0e4;padding:12px 14px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;line-height:1.8;scrollbar-width:thin}",
+      ".igc-try-note{flex:none;padding:0 14px 8px;font-size:11.5px;line-height:1.7;color:#8291ad}",
+      ".igc-try-actions{flex:none;display:flex;gap:10px;padding:10px 14px;border-top:1px solid rgba(255,255,255,.08)}",
+      ".igc-try-right{flex:1 1 54%;min-width:0;display:flex;align-items:center;justify-content:center;background:#080b14;padding:14px}",
+      ".igc-try-right img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}",
+      ".igc-try-placeholder{color:#5c6b85;font-size:13px;text-align:center;line-height:1.9;padding:0 30px}",
+      ".igc-try-busy{color:#9fd0ff;animation:igcPulse 1.2s ease-in-out infinite}",
+      "@keyframes igcPulse{0%,100%{opacity:.45}50%{opacity:1}}",
+      ".igc-try-err{color:#ff9c9c;font-size:12px;line-height:1.7;word-break:break-all}"
+    ].join("");
+    if (typeof document !== "undefined" && document.querySelector("style[data-plugin-css=\"" + CSS_TAG + "\"]") === null) {
+      var styleTag = document.createElement("style");
+      styleTag.dataset.plugin = "dsh-image-creator";
+      styleTag.dataset.pluginCss = CSS_TAG;
+      styleTag.textContent = CSS;
+      document.head.appendChild(styleTag);
+    }
+
+    // ───────────────────────── shared open/close store ─────────────────────────
+    var galleryStore = (function () {
+      var open = false;
+      var listeners = new Set();
+      function emit() { for (var fn of Array.from(listeners)) fn(); }
+      return {
+        getSnapshot: function () { return open; },
+        subscribe: function (fn) { listeners.add(fn); return function () { listeners.delete(fn); }; },
+        open: function () { if (!open) { open = true; emit(); } },
+        close: function () { if (open) { open = false; emit(); } },
+        toggle: function () { open = !open; emit(); }
+      };
+    })();
+
+    // ───────────────────────── data loading (cached module-level) ─────────────────────────
+    var dataPromise = null;
+    function loadData() {
+      if (dataPromise === null) {
+        // Prefer the translated dataset (cases_with_trans.json, produced by
+        // scripts/translate-cases.mjs: every case gains prompt_zh); fall back
+        // to the raw cases.json so the gallery works before translations exist.
+        dataPromise = Promise.all([
+          fetch(BASE + "/cases_with_trans.json").then(function (r) {
+            if (r.ok) return r.json();
+            return fetch(BASE + "/cases.json").then(function (r2) {
+              if (!r2.ok) throw new Error("cases.json " + r2.status);
+              return r2.json();
+            });
+          }),
+          fetch(BASE + "/style-library.json").then(function (r) { if (!r.ok) throw new Error("style-library.json " + r.status); return r.json(); })
+        ]).catch(function (err) {
+          dataPromise = null;
+          throw err;
+        });
+      }
+      return dataPromise;
+    }
+
+    function imgUrl(path) {
+      // Only site-relative paths and inline data URLs are usable as img src;
+      // anything else the dataset may carry is dropped (defense in depth).
+      if (typeof path !== "string") return "";
+      if (path.indexOf("/") === 0) return BASE + path;
+      if (path.indexOf("data:image/") === 0) return path;
+      return "";
+    }
+    // Anchor hrefs: allow https only — a poisoned dataset field carrying a
+    // javascript:/data: URL must never become a clickable same-origin link.
+    function safeUrl(u) { return typeof u === "string" && /^https:\/\//i.test(u) ? u : "#"; }
+    function loc(value, lang) {
+      if (value === null || value === undefined) return "";
+      if (typeof value === "object") return value[lang] || value.zh || value.en || "";
+      return value;
+    }
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).catch(function () { return legacyCopy(text); });
+      }
+      return Promise.resolve(legacyCopy(text));
+    }
+    function legacyCopy(text) {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      } catch (e) { /* best effort */ }
+    }
+
+    // ── persisted generation results (per case, newest 12) ──
+    var GEN_KEY = "dsh-image-creator:generated:v1";
+    function loadGenerated(caseId) {
+      try {
+        var m = JSON.parse(localStorage.getItem(GEN_KEY) || "{}");
+        return m[String(caseId)] || null;
+      } catch (e) { return null; }
+    }
+    function saveGenerated(caseId, rec) {
+      try {
+        var m = JSON.parse(localStorage.getItem(GEN_KEY) || "{}");
+        m[String(caseId)] = rec;
+        var keys = Object.keys(m);
+        if (keys.length > 12) {
+          keys.sort(function (a, b) { return new Date(m[a].updatedAt) - new Date(m[b].updatedAt); })
+            .slice(0, keys.length - 12)
+            .forEach(function (k) { delete m[k]; });
+        }
+        localStorage.setItem(GEN_KEY, JSON.stringify(m));
+      } catch (e) { /* quota or private mode: skip */ }
+    }
+
+    function matchesQuery(c, q) {
+      if (!q) return true;
+      var hay = [c.title, c.promptPreview, c.sourceLabel, c.category, (c.styles || []).join(" "), (c.scenes || []).join(" ")].join(" ").toLowerCase();
+      return q.toLowerCase().split(/\s+/).filter(Boolean).every(function (w) { return hay.indexOf(w) !== -1; });
+    }
+
+    // ───────────────────────── icons ─────────────────────────
+    function GalleryIcon() {
+      return jsx.jsxs("svg", { width: "17", height: "17", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "1.8", strokeLinecap: "round", strokeLinejoin: "round", children: [
+        jsx.jsx("rect", { x: "3", y: "3", width: "18", height: "18", rx: "3" }),
+        jsx.jsx("circle", { cx: "9", cy: "9", r: "2" }),
+        jsx.jsx("path", { d: "M21 15l-5-5L5 21" })
+      ] });
+    }
+
+    // ───────────────────────── launcher + overlay shells ─────────────────────────
+    function Launcher(props) {
+      var open = React.useSyncExternalStore(galleryStore.subscribe, galleryStore.getSnapshot);
+      var wide = !!props.wide;
+      return jsx.jsx("button", {
+        type: "button",
+        className: "igc-launch",
+        "data-active": open || undefined,
+        "aria-label": open ? "关闭图片画廊" : "打开图片画廊",
+        title: "GPT-Image2 提示词画廊",
+        onClick: function () { galleryStore.toggle(); },
+        children: wide
+          ? [jsx.jsx("span", { className: "igc-bolt", key: "i", children: jsx.jsx(GalleryIcon, {}) }), jsx.jsx("span", { className: "igc-launch-label", key: "t", children: "图片画廊" })]
+          : jsx.jsx("span", { className: "igc-bolt", children: jsx.jsx(GalleryIcon, {}) })
+      });
+    }
+
+    function GalleryOverlay() {
+      var open = React.useSyncExternalStore(galleryStore.subscribe, galleryStore.getSnapshot);
+      React.useEffect(function () {
+        if (!open) return undefined;
+        function onKey(e) {
+          if (e.key === "Escape") galleryStore.close();
+        }
+        window.addEventListener("keydown", onKey);
+        return function () { window.removeEventListener("keydown", onKey); };
+      }, [open]);
+      // A floating layer over the DSH page, not a page takeover: translucent
+      // backdrop (click to dismiss) + a centered panel with its own top bar and
+      // scroll region; the page underneath stays visible around the panel.
+      return jsx.jsx("div", {
+        className: "igc-overlay",
+        "data-open": open || undefined,
+        onClick: function (e) { if (e.target === e.currentTarget) galleryStore.close(); },
+        children: jsx.jsxs("div", {
+          className: "igc-panel",
+          onClick: function (e) { e.stopPropagation(); },
+          children: [
+            jsx.jsxs("div", { className: "igc-topbar", children: [
+              jsx.jsx("span", { className: "igc-topbar-title", children: "GPT-Image2 提示词画廊" }),
+              jsx.jsx("span", { className: "igc-topbar-sub", children: "awesome-gpt-image-2 · 仿 gpt-image2.canghe.ai" }),
+              jsx.jsx("button", {
+                type: "button", className: "igc-topbar-close",
+                "aria-label": "关闭画廊", title: "关闭 (Esc)",
+                onClick: function () { galleryStore.close(); },
+                children: "✕"
+              })
+            ] }),
+            jsx.jsx(GalleryBody, {})
+          ]
+        })
+      });
+    }
+
+    // ───────────────────────── gallery body ─────────────────────────
+    function GalleryBody() {
+      var [data, setData] = React.useState(null);
+      var [error, setError] = React.useState("");
+
+      React.useEffect(function () {
+        var alive = true;
+        loadData().then(function (loaded) { if (alive) setData(loaded); })
+          .catch(function (err) { if (alive) setError(String(err && err.message || err)); });
+        return function () { alive = false; };
+      }, []);
+
+      var [query, setQuery] = React.useState("");
+      var [cat, setCat] = React.useState("");
+      var [sty, setSty] = React.useState("");
+      var [sce, setSce] = React.useState("");
+      // ── AI 语义筛选: {query, ids, provider, model} | null; ids are ranked ──
+      var [smart, setSmart] = React.useState(null);
+      var [smartBusy, setSmartBusy] = React.useState(false);
+      var [smartError, setSmartError] = React.useState("");
+      var [visible, setVisible] = React.useState(PAGE_SIZE);
+      var [previewId, setPreviewId] = React.useState(null);
+      var [tryId, setTryId] = React.useState(null);
+      var [guideOpen, setGuideOpen] = React.useState(false);
+      var gridRef = React.useRef(null);
+
+      // ── ollama environment (试一试 gate): probe on mount, keep polling while
+      // not ready or while the host half is pulling the draw model. ──
+      var [ollama, setOllama] = React.useState(null);
+      var ollamaRef = React.useRef(null);
+      ollamaRef.current = ollama;
+      var refreshOllama = function (force) {
+        return fetch(BASE + "/ollama-status" + (force ? "?_=" + Date.now() : ""))
+          .then(function (r) { return r.json(); })
+          .then(function (j) { setOllama(j); return j; })
+          .catch(function () { return null; });
+      };
+      React.useEffect(function () {
+        var alive = true;
+        refreshOllama(true);
+        var timer = window.setInterval(function () {
+          var s = ollamaRef.current;
+          if (!s) return;
+          var pulling = s.ensure && s.ensure.active;
+          if (!s.running || !s.drawReady || pulling) refreshOllama(false);
+        }, 2500);
+        return function () { alive = false; window.clearInterval(timer); };
+      }, []);
+
+      var cases = data ? data[0].cases : [];
+      var lib = data ? data[1] : null;
+      var featured = React.useMemo(function () { return cases.filter(function (c) { return c.featured; }).slice(0, FEATURED_STRIP); }, [cases]);
+
+      var byId = React.useMemo(function () {
+        var m = {};
+        cases.forEach(function (c) { m[c.id] = c; });
+        return m;
+      }, [cases]);
+
+      var runSmart = function () {
+        var q = query.trim();
+        if (!q || smartBusy) { if (!q) setSmartError("请先在搜索框输入查询内容"); return; }
+        setSmartBusy(true);
+        setSmartError("");
+        fetch(BASE + "/smart-search", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ query: q })
+        }).then(function (r) { return r.text().then(function (t) {
+          var p = null;
+          try { p = t ? JSON.parse(t) : null; } catch (e) { p = null; }
+          if (!r.ok || !p) throw new Error("HTTP " + r.status + (t ? "：" + t.slice(0, 200) : "：空响应"));
+          return p;
+        }); }).then(function (p) {
+          setSmartBusy(false);
+          if (p.ok) {
+            setSmart({ query: p.query, ids: p.ids || [], provider: p.provider, model: p.model, routeSource: p.routeSource, rawTail: p.rawTail });
+            setVisible(PAGE_SIZE);
+            if (gridRef.current) gridRef.current.scrollIntoView({ behavior: "smooth" });
+          } else {
+            setSmartError(String(p.error || "AI 筛选失败"));
+          }
+        }).catch(function (e) {
+          setSmartBusy(false);
+          setSmartError(String(e && e.message || e));
+        });
+      };
+
+      var filtered = React.useMemo(function () {
+        if (smart) {
+          return smart.ids.map(function (id) { return byId[id]; }).filter(Boolean).filter(function (c) {
+            return (!cat || c.category === cat)
+              && (!sty || (c.styles || []).indexOf(sty) !== -1)
+              && (!sce || (c.scenes || []).indexOf(sce) !== -1);
+          });
+        }
+        return cases.filter(function (c) {
+          return matchesQuery(c, query)
+            && (!cat || c.category === cat)
+            && (!sty || (c.styles || []).indexOf(sty) !== -1)
+            && (!sce || (c.scenes || []).indexOf(sce) !== -1);
+        });
+      }, [cases, byId, smart, query, cat, sty, sce]);
+
+      var resetPaging = function () { setVisible(PAGE_SIZE); };
+      var selectCat = function (value) { setCat(value); resetPaging(); };
+      var openCase = function (id) { setPreviewId(id); };
+      var genReady = !!(ollama && ollama.running && ollama.drawReady);
+      // 试一试 requires ollama + the draw model; until then the click opens
+      // the environment guide instead of the generate panel.
+      var openTry = function (id) { if (genReady) setTryId(id); else setGuideOpen(true); };
+      var previewCase = previewId === null ? null : (cases.filter(function (c) { return c.id === previewId; })[0] || null);
+      var tryCase = tryId === null ? null : (cases.filter(function (c) { return c.id === tryId; })[0] || null);
+
+      React.useEffect(function () {
+        function onKey(e) {
+          if (previewId === null || !filtered.length) return;
+          var idx = filtered.findIndex(function (c) { return c.id === previewId; });
+          if (idx === -1) return;
+          if (e.key === "ArrowLeft" && idx > 0) { e.preventDefault(); setPreviewId(filtered[idx - 1].id); }
+          if (e.key === "ArrowRight" && idx < filtered.length - 1) { e.preventDefault(); setPreviewId(filtered[idx + 1].id); }
+        }
+        window.addEventListener("keydown", onKey);
+        return function () { window.removeEventListener("keydown", onKey); };
+      }, [previewId, filtered]);
+
+      if (error) {
+        return jsx.jsx("div", { className: "igc-page", children: jsx.jsx("div", { className: "igc-empty", children: ["数据加载失败：", error, "（宿主路由 ", BASE, " 未就绪？）"] }) });
+      }
+      if (!data) {
+        return jsx.jsx("div", { className: "igc-loading", children: "正在加载 529 个案例…" });
+      }
+
+      var catCounts = {};
+      cases.forEach(function (c) { catCounts[c.category] = (catCounts[c.category] || 0) + 1; });
+      var catList = Object.keys(catCounts).sort();
+
+      return jsx.jsxs("div", { className: "igc-page", children: [
+        // hero
+        jsx.jsxs("section", { className: "igc-hero", children: [
+          jsx.jsx("span", { className: "igc-eyebrow", children: "GPT-IMAGE2 PROMPT GALLERY" }),
+          jsx.jsx("h1", { className: "igc-h1", children: "从爆款图片，到可复用 Prompt。" }),
+          jsx.jsx("p", { children: "一个面向 GPT-Image2 创作的可视化工作台：浏览真实案例、按分类/风格/场景筛选、复制完整 Prompt、查看工业级模板。数据来自 awesome-gpt-image-2。" }),
+          jsx.jsxs("div", { className: "igc-hero-actions", children: [
+            jsx.jsx("button", { type: "button", className: "igc-btn igc-btn-primary", onClick: function () { if (gridRef.current) gridRef.current.scrollIntoView({ behavior: "smooth" }); }, children: "浏览案例" }),
+            jsx.jsx("a", { className: "igc-btn", href: safeUrl((lib && lib.repository) || "https://github.com/freestylefly/awesome-gpt-image-2"), target: "_blank", rel: "noreferrer", children: "GitHub 项目" }),
+            jsx.jsx("a", { className: "igc-btn", href: "https://gpt-image2.canghe.ai/", target: "_blank", rel: "noreferrer", children: "原站" })
+          ] }),
+          jsx.jsxs("div", { className: "igc-metrics", children: [
+            jsx.jsxs("span", { className: "igc-metric", children: [jsx.jsx("strong", { children: cases.length }), jsx.jsx("span", { children: "个案例" })] }),
+            jsx.jsxs("span", { className: "igc-metric", children: [jsx.jsx("strong", { children: lib.categories.length }), jsx.jsx("span", { children: "个分类" })] }),
+            jsx.jsxs("span", { className: "igc-metric", children: [jsx.jsx("strong", { children: lib.templates.length }), jsx.jsx("span", { children: "套模板" })] }),
+            jsx.jsxs("span", { className: "igc-metric", children: [jsx.jsx("strong", { children: lib.styles.length + lib.scenes.length }), jsx.jsx("span", { children: "个风格/场景标签" })] })
+          ] })
+        ] }),
+
+        // featured strip
+        featured.length > 0 ? jsx.jsxs("section", { className: "igc-section", children: [
+          jsx.jsxs("div", { className: "igc-section-head", children: [
+            jsx.jsx("span", { className: "igc-section-title", children: "🔥 精选案例" }),
+            jsx.jsx("span", { className: "igc-section-note", children: "编辑部精选" })
+          ] }),
+          jsx.jsx("div", { className: "igc-strip", children: featured.map(function (c) {
+            return jsx.jsxs("div", { className: "igc-strip-item", key: "f" + c.id, onClick: function () { openCase(c.id); }, children: [
+              jsx.jsx("img", { className: "igc-strip-img", src: imgUrl(c.image), alt: c.imageAlt || c.title, loading: "lazy", decoding: "async" }),
+              jsx.jsx("div", { className: "igc-strip-cap", children: c.title })
+            ] });
+          }) })
+        ] }) : null,
+
+        // filters + grid
+        jsx.jsxs("section", { className: "igc-section", ref: gridRef, children: [
+          jsx.jsxs("div", { className: "igc-filters", children: [
+            jsx.jsx("input", {
+              className: "igc-input", type: "search",
+              placeholder: "搜索案例、来源、Prompt…（输入后点「✨ AI」做语义筛选）",
+              value: query,
+              onChange: function (e) { setQuery(e.target.value); resetPaging(); if (smart) setSmart(null); }
+            }),
+            jsx.jsxs("button", {
+              type: "button",
+              className: "igc-btn igc-smart-btn",
+              "data-on": smart || undefined,
+              disabled: smartBusy,
+              title: "用 dsh 的 LLM 按语义相关性从案例库中筛选（理解意图，不只字面匹配）",
+              onClick: runSmart,
+              children: smartBusy ? "AI 筛选中…" : smart ? "✨ AI 筛选中（点击清除）" : "✨ AI"
+            }),
+            makeSelect("igc-select", "分类", catList, cat, selectCat),
+            makeSelect("igc-select", "风格", data[0].styles, sty, function (v) { setSty(v); resetPaging(); }),
+            makeSelect("igc-select", "场景", data[0].scenes, sce, function (v) { setSce(v); resetPaging(); }),
+            jsx.jsx("span", { className: "igc-count", children: filtered.length + " 个匹配案例" })
+          ] }),
+          jsx.jsx("div", { className: "igc-catchips", children:
+            [""].concat(catList).map(function (value) {
+              return jsx.jsxs("button", { type: "button", key: "cat" + (value || "all"), className: "igc-chip", "data-on": cat === value || undefined, onClick: function () { selectCat(value); }, children: [
+                value || "全部",
+                value ? jsx.jsx("em", { children: catCounts[value] }) : jsx.jsx("em", { children: cases.length })
+              ] });
+            })
+          }),
+          smart
+            ? jsx.jsxs("div", { className: "igc-smart", children: [
+                jsx.jsx("span", { className: "igc-smart-badge", children: "✨ AI 语义筛选" }),
+                jsx.jsxs("span", { className: "igc-smart-q", children: ["「", smart.query, "」匹配 ", filtered.length, " 条", (smart.provider || smart.model) ? "（模型 " + (smart.provider || "") + (smart.model ? " / " + smart.model : "") + (smart.routeSource === "active-session" ? " · 当前会话" : "") + "）" : ""] }),
+                jsx.jsx("button", { type: "button", className: "igc-smart-clear", title: "清除 AI 筛选，回到普通搜索", onClick: function () { setSmart(null); resetPaging(); }, children: "✕ 清除" })
+              ] })
+            : null,
+          smartError
+            ? jsx.jsx("div", { className: "igc-try-note igc-try-err", children: smartError })
+            : null,
+          smart && smart.ids && smart.ids.length === 0 && smart.rawTail
+            ? jsx.jsxs("div", { className: "igc-try-note igc-try-err", children: ["模型没有返回可解析的 id 列表，原始输出开头：", smart.rawTail] })
+            : null,
+          filtered.length === 0
+            ? jsx.jsx("div", { className: "igc-empty", children: smart ? "AI 没有找到相关案例，换个说法再试。" : "没有匹配的案例，换个条件试试。" })
+            : jsx.jsx("div", { className: "igc-grid", children: filtered.slice(0, visible).map(function (c) {
+                return jsx.jsx(CaseCard, { caseItem: c, onOpen: openCase, onTry: openTry, genReady: genReady }, c.id);
+              }) }),
+          visible < filtered.length
+            ? jsx.jsx("div", { className: "igc-more", children: jsx.jsx("button", { type: "button", className: "igc-btn", onClick: function () { setVisible(visible + PAGE_SIZE); }, children: "加载更多（剩 " + (filtered.length - visible) + " 个）" }) })
+            : null
+        ] }),
+
+        // templates
+        jsx.jsxs("section", { className: "igc-section", children: [
+          jsx.jsxs("div", { className: "igc-section-head", children: [
+            jsx.jsx("span", { className: "igc-section-title", children: "🧩 工业级提示词模板" }),
+            jsx.jsx("span", { className: "igc-section-note", children: "从真实案例提炼，含结构、约束和防坑经验" })
+          ] }),
+          jsx.jsx("div", { className: "igc-tpl-grid", children: lib.templates.map(function (t) {
+            return jsx.jsx(TemplateCard, { tpl: t, lib: lib, cases: cases, onOpenCase: openCase }, t.id);
+          }) })
+        ] }),
+
+        jsx.jsx(CasePreview, {
+          caseItem: previewCase,
+          filtered: filtered,
+          onClose: function () { setPreviewId(null); },
+          onTry: openTry,
+          genReady: genReady,
+          onNav: function (delta) {
+            var idx = filtered.findIndex(function (c) { return c.id === previewId; });
+            if (idx === -1) return;
+            var next = idx + delta;
+            if (next >= 0 && next < filtered.length) setPreviewId(filtered[next].id);
+          }
+        }),
+        jsx.jsx(TryPanel, {
+          caseItem: tryCase,
+          onClose: function () { setTryId(null); }
+        }),
+        jsx.jsx(GuidePanel, {
+          open: guideOpen,
+          status: ollama,
+          onClose: function () { setGuideOpen(false); },
+          onRefresh: function () { refreshOllama(true); }
+        })
+      ] });
+    }
+
+    function makeSelect(className, label, options, value, onChange) {
+      return jsx.jsxs("select", {
+        className: className, value: value,
+        onChange: function (e) { onChange(e.target.value); },
+        "aria-label": label,
+        children: [jsx.jsx("option", { value: "", key: "all", children: label + "：全部" })].concat(
+          (options || []).map(function (o) {
+            return jsx.jsx("option", { value: o, key: o, children: o }, o);
+          })
+        )
+      });
+    }
+
+    // ───────────────────────── case card ─────────────────────────
+    function CaseCard(props) {
+      var c = props.caseItem;
+
+      var tags = [].concat(c.styles || []).concat(c.scenes || []).slice(0, 4);
+
+      return jsx.jsxs("article", { className: "igc-card", children: [
+        jsx.jsx("div", { className: "igc-card-imgwrap", onClick: function () { props.onOpen(c.id); }, title: "查看大图与完整 Prompt", children:
+          jsx.jsx("img", { className: "igc-card-img", src: imgUrl(c.image), alt: c.imageAlt || c.title, loading: "lazy", decoding: "async" })
+        }),
+        jsx.jsxs("div", { className: "igc-card-meta", children: [
+          jsx.jsx("span", { className: "igc-cat", children: c.category }),
+          jsx.jsx("span", { className: "igc-src", children: c.sourceLabel || "Community" })
+        ] }),
+        jsx.jsx("h3", { children: c.title }),
+        jsx.jsx("p", { className: "igc-prompt", children: c.promptPreview }),
+        tags.length > 0 ? jsx.jsx("div", { className: "igc-tags", children: tags.map(function (t) { return jsx.jsx("span", { className: "igc-tag", key: t }, t); }) }) : null,
+        jsx.jsxs("div", { className: "igc-card-actions", children: [
+          jsx.jsxs("button", { type: "button", className: "igc-act igc-act-primary", onClick: function () { props.onTry(c.id); }, title: props.genReady ? "编辑提示词并生成" : "需要先准备 ollama 与 draw 模型 — 点击查看引导", children: ["⚡ 试一试"] }),
+          jsx.jsx("button", { type: "button", className: "igc-act", onClick: function () { props.onOpen(c.id); }, children: "详情" }),
+          jsx.jsx("a", { className: "igc-act igc-act-ghost", href: safeUrl(c.githubUrl), target: "_blank", rel: "noreferrer", title: "在 GitHub 查看", children: "↗" })
+        ] })
+      ] });
+    }
+
+    // ───────────────────────── template card ─────────────────────────
+    function TemplateCard(props) {
+      var t = props.tpl;
+      var lib = props.lib;
+      var [expanded, setExpanded] = React.useState(false);
+      var byId = React.useMemo(function () {
+        var m = {};
+        props.cases.forEach(function (c) { m[c.id] = c; });
+        return m;
+      }, [props.cases]);
+      var docUrl = (lib.repository || "https://github.com/freestylefly/awesome-gpt-image-2")
+        + "/blob/main/" + (lib.templateDocument || "docs/templates.md") + "#" + t.anchor;
+
+      return jsx.jsxs("article", { className: "igc-tpl", children: [
+        jsx.jsxs("div", { className: "igc-tpl-imgwrap", children: [
+          jsx.jsx("img", { className: "igc-tpl-img", src: imgUrl(t.cover), alt: loc(t.title), loading: "lazy", decoding: "async" }),
+          jsx.jsx("span", { className: "igc-tpl-kind", children: "提示词模板" })
+        ] }),
+        jsx.jsxs("div", { className: "igc-tpl-body", children: [
+          jsx.jsx("h3", { children: loc(t.title) }),
+          jsx.jsx("p", { className: "igc-desc", children: loc(t.description) }),
+          jsx.jsx("p", { className: "igc-usewhen", children: "适用：" + loc(t.useWhen) }),
+          jsx.jsxs("ul", { className: "igc-tpl-list", children: (t.guidance ? t.guidance.zh || t.guidance.en : []).slice(0, expanded ? 99 : 2).map(function (g, i) { return jsx.jsx("li", { children: g }, i); }) }),
+          expanded && t.pitfalls ? jsx.jsxs("ul", { className: "igc-tpl-list warn", children: (t.pitfalls.zh || t.pitfalls.en).map(function (p, i) { return jsx.jsx("li", { children: "⚠ " + p }, i); }) }) : null,
+          (t.exampleCases || []).length > 0 ? jsx.jsxs("div", { className: "igc-examples", children: [
+            jsx.jsx("span", { style: { fontSize: "11px", color: "#8291ad", alignSelf: "center" }, children: "示例案例：" }),
+            t.exampleCases.map(function (id) {
+              var c = byId[id];
+              return jsx.jsx("button", { type: "button", className: "igc-ex", key: id, onClick: function () { if (c) props.onOpenCase(c.id); }, title: c ? c.title : "案例 " + id, children: "#" + id }, id);
+            })
+          ] }) : null,
+          jsx.jsxs("div", { className: "igc-card-actions", children: [
+            jsx.jsx("button", { type: "button", className: "igc-act", onClick: function () { setExpanded(!expanded); }, children: expanded ? "收起" : "展开防坑指南" }),
+            jsx.jsx("a", { className: "igc-act igc-act-ghost", href: safeUrl(docUrl), target: "_blank", rel: "noreferrer", title: "打开模板文档", children: "打开模板 ↗" })
+          ] })
+        ] })
+      ] });
+    }
+
+    // ───────────────────────── case preview modal ─────────────────────────
+    function CasePreview(props) {
+      var c = props.caseItem;
+      var open = !!c;
+      var [copied, setCopied] = React.useState(false);
+      var timerRef = React.useRef(null);
+      React.useEffect(function () { setCopied(false); }, [c && c.id]);
+      React.useEffect(function () { return function () { if (timerRef.current) window.clearTimeout(timerRef.current); }; }, []);
+
+      React.useEffect(function () {
+        if (!open) return undefined;
+        function onKey(e) {
+          if (e.key === "Escape") { e.stopPropagation(); props.onClose(); }
+          if (e.key === "ArrowLeft") { e.stopPropagation(); props.onNav(-1); }
+          if (e.key === "ArrowRight") { e.stopPropagation(); props.onNav(1); }
+        }
+        window.addEventListener("keydown", onKey, true);
+        return function () { window.removeEventListener("keydown", onKey, true); };
+      }, [open, props]);
+
+      if (!c) return jsx.jsx("div", { className: "igc-preview" });
+
+      var onCopy = function () {
+        copyText(c.prompt).then(function () {
+          setCopied(true);
+          if (timerRef.current) window.clearTimeout(timerRef.current);
+          timerRef.current = window.setTimeout(function () { setCopied(false); }, 1600);
+        });
+      };
+
+      return jsx.jsx("div", { className: "igc-preview", "data-open": true, onClick: function (e) { if (e.target === e.currentTarget) props.onClose(); }, children:
+        jsx.jsxs("div", { className: "igc-preview-box", children: [
+          jsx.jsx("div", { className: "igc-preview-imgcol", children:
+            jsx.jsx("img", { className: "igc-preview-img", src: imgUrl(c.image), alt: c.imageAlt || c.title })
+          }),
+          jsx.jsxs("div", { className: "igc-preview-side", children: [
+            jsx.jsxs("div", { className: "igc-preview-head", children: [
+              jsx.jsx("button", { type: "button", className: "igc-nav", onClick: function () { props.onNav(-1); }, title: "上一个 (←)", children: "‹" }),
+              jsx.jsx("button", { type: "button", className: "igc-nav", onClick: function () { props.onNav(1); }, title: "下一个 (→)", children: "›" }),
+              jsx.jsx("h3", { title: c.title, children: "#" + c.id + " " + c.title }),
+              jsx.jsx("button", { type: "button", className: "igc-nav", onClick: props.onClose, title: "关闭 (Esc)", children: "✕" })
+            ] }),
+            jsx.jsxs("div", { className: "igc-preview-info", children: [
+              jsx.jsx("span", { className: "igc-cat", children: c.category }),
+              (c.styles || []).concat(c.scenes || []).map(function (t) { return jsx.jsx("span", { className: "igc-tag", key: t }, t); }),
+              c.sourceUrl
+                ? jsx.jsx("a", { href: safeUrl(c.sourceUrl), target: "_blank", rel: "noreferrer", children: "来源 " + (c.sourceLabel || "链接") })
+                : jsx.jsx("span", { children: c.sourceLabel || "Community" }),
+              jsx.jsx("a", { href: safeUrl(c.githubUrl), target: "_blank", rel: "noreferrer", children: "GitHub ↗" })
+            ] }),
+            jsx.jsx("pre", { className: "igc-preview-prompt", children: c.prompt }),
+            jsx.jsxs("div", { className: "igc-preview-foot", children: [
+              jsx.jsxs("button", { type: "button", className: "igc-act igc-act-primary", onClick: function () { props.onTry(c.id); }, title: props.genReady ? "编辑提示词并生成" : "需要先准备 ollama 与 draw 模型 — 点击查看引导", children: ["⚡ 试一试"] }),
+              jsx.jsxs("button", { type: "button", className: "igc-act", "data-done": copied || undefined, onClick: onCopy, children: copied ? "✓ 已复制" : "复制 Prompt" }),
+              jsx.jsx("a", { className: "igc-act", href: safeUrl(c.githubUrl), target: "_blank", rel: "noreferrer", children: "GitHub" })
+            ] })
+          ] })
+        ] })
+      });
+    }
+
+    // ───────────────────────── try / generate panel ─────────────────────────
+    // Floating layer above the preview: left = editable prompt + generate
+    // button, right = generated image. The host half runs
+    // "ollama run draw <prompt>" (POST /image-gallery/generate).
+    function TryPanel(props) {
+      var c = props.caseItem;
+      var open = !!c;
+      // Dual-language editable prompt: "en" = the case's original prompt,
+      // "zh" = its translation (cases_with_trans.json prompt_zh) when present.
+      var [texts, setTexts] = React.useState({ en: "", zh: "" });
+      var [lang, setLang] = React.useState("en");
+      var [status, setStatus] = React.useState("idle"); // idle | busy | done | error
+      var [image, setImage] = React.useState("");
+      var [message, setMessage] = React.useState("");
+
+      var [notice, setNotice] = React.useState("");
+
+      // The dataset is fetched once per page load, but translations flush to
+      // disk progressively (the batch script runs for hours). When a panel
+      // opens on a case whose prompt_zh is still empty in memory, pull a
+      // cache-busted copy of the translated dataset and adopt that one case
+      // (mutating the shared case object so every view sees it).
+      function refreshTranslation() {
+        if (!c) return Promise.resolve(false);
+        return fetch(BASE + "/cases_with_trans.json?_=" + Date.now())
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) {
+            if (!j || !Array.isArray(j.cases)) return false;
+            var fresh = null;
+            for (var i = 0; i < j.cases.length; i++) {
+              if (j.cases[i].id === c.id) { fresh = j.cases[i]; break; }
+            }
+            if (fresh && typeof fresh.prompt_zh === "string" && fresh.prompt_zh) {
+              c.prompt_zh = fresh.prompt_zh;
+              setTexts(function (prev) { return { en: prev.en, zh: fresh.prompt_zh }; });
+              return true;
+            }
+            return false;
+          })
+          .catch(function () { return false; });
+      }
+
+      React.useEffect(function () {
+        if (!c) return;
+        var zh = typeof c.prompt_zh === "string" ? c.prompt_zh : "";
+        var saved = loadGenerated(c.id);
+        if (saved && saved.image) {
+          setTexts({ en: saved.prompt || c.prompt, zh: zh });
+          setImage(saved.image);
+          setStatus("done");
+          setMessage("");
+        } else {
+          setTexts({ en: c.prompt, zh: zh });
+          setImage("");
+          setStatus("idle");
+          setMessage("");
+        }
+        setLang("en");
+        setNotice("");
+        if (!zh) {
+          refreshTranslation().then(function (okRefresh) {
+            if (okRefresh) setNotice("已加载该案例的中文翻译。");
+          });
+        }
+      }, [c && c.id]);
+
+      React.useEffect(function () {
+        if (!open) return undefined;
+        function onKey(e) {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            props.onClose();
+          }
+        }
+        window.addEventListener("keydown", onKey, true);
+        return function () { window.removeEventListener("keydown", onKey, true); };
+      }, [open, props]);
+
+      var busy = status === "busy";
+      var hasZh = !!(c && c.prompt_zh);
+      var activeText = function () { return lang === "zh" ? texts.zh : texts.en; };
+      // Human-readable failure for a non-JSON / empty response body (e.g. the
+      // still-running old host half answering 405 before its restart).
+      function describeFailure(status, bodyText) {
+        if (status === 405 || status === 404) return "服务端尚未加载生成路由（HTTP " + status + "）— 生成功能需要重启 dsh web 后生效";
+        var tail = (bodyText || "").trim().slice(0, 300);
+        return "生成失败（HTTP " + status + "）" + (tail ? "：" + tail : "：空响应");
+      }
+      var onGenerate = function () {
+        if (busy || !c) return;
+        var text = activeText().trim();
+        if (!text) { setStatus("error"); setMessage("提示词为空"); return; }
+        setStatus("busy");
+        setMessage("");
+        fetch(BASE + "/generate", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ prompt: text, caseId: c.id })
+        }).then(function (r) {
+          return r.text().then(function (bodyText) {
+            var p = null;
+            try { p = bodyText ? JSON.parse(bodyText) : null; } catch (e) { p = null; }
+            if (!r.ok || !p) throw new Error(describeFailure(r.status, bodyText));
+            return p;
+          });
+        }).then(function (p) {
+          if (p && p.ok && p.image) {
+            setImage(p.image);
+            setStatus("done");
+            saveGenerated(c.id, { image: p.image, prompt: text, updatedAt: new Date().toISOString() });
+          } else {
+            setImage("");
+            setStatus("error");
+            setMessage(String((p && (p.error || p.stderrTail)) || "生成失败"));
+          }
+        }).catch(function (e) {
+          setImage("");
+          setStatus("error");
+          setMessage(String(e && e.message || e));
+        });
+      };
+
+      if (!c) return jsx.jsx("div", { className: "igc-try" });
+
+      return jsx.jsx("div", {
+        className: "igc-try",
+        "data-open": true,
+        onClick: function (e) { if (e.target === e.currentTarget) props.onClose(); },
+        children: jsx.jsxs("div", { className: "igc-try-box", children: [
+          jsx.jsxs("div", { className: "igc-try-left", children: [
+            jsx.jsxs("div", { className: "igc-try-head", children: [
+              jsx.jsx("span", { title: c.title, children: "#" + c.id + " " + c.title }),
+              jsx.jsx("button", { type: "button", className: "igc-try-close", "aria-label": "关闭", title: "关闭 (Esc)", onClick: props.onClose, children: "✕" })
+            ] }),
+            jsx.jsx("textarea", {
+              className: "igc-try-textarea",
+              value: lang === "zh" ? texts.zh : texts.en,
+              spellCheck: false,
+              disabled: busy,
+              lang: lang === "zh" ? "zh-CN" : "en",
+              onChange: function (e) {
+                var v = e.target.value;
+                setTexts(function (prev) {
+                  var next = { en: prev.en, zh: prev.zh };
+                  if (lang === "zh") next.zh = v; else next.en = v;
+                  return next;
+                });
+              },
+              "aria-label": "可编辑提示词（中英文可切换）"
+            }),
+            jsx.jsx("div", { className: "igc-try-note", children: "后台执行 ollama run draw，生成可能需要几分钟。点「中文」可查看并编辑翻译版本（来自 cases_with_trans.json），生成使用当前显示的文本。每个案例的最近一次结果缓存在本浏览器（最多 12 条）。" }),
+            status === "error" && message
+              ? jsx.jsx("div", { className: "igc-try-note igc-try-err", children: message })
+              : null,
+            notice
+              ? jsx.jsx("div", { className: "igc-try-note", children: notice })
+              : null,
+            jsx.jsxs("div", { className: "igc-try-actions", children: [
+              jsx.jsxs("button", { type: "button", className: "igc-act igc-act-primary", onClick: onGenerate, disabled: busy, children: busy ? "生成中…" : "⚡ 生成" }),
+              jsx.jsxs("button", {
+                type: "button",
+                className: "igc-act",
+                "data-on": lang === "zh" || undefined,
+                disabled: busy,
+                title: lang === "zh" ? "切回英文原文" : "查看中文翻译（无翻译时自动尝试刷新）",
+                onClick: function () {
+                  if (lang === "zh") { setLang("en"); return; }
+                  if (hasZh) { setLang("zh"); return; }
+                  setNotice("该案例暂无翻译，正在刷新数据…");
+                  refreshTranslation().then(function (okRefresh) {
+                    if (okRefresh) { setLang("zh"); setNotice("已加载中文翻译。"); }
+                    else setNotice("该案例还没有翻译完成（后台批量翻译进行中，稍后再点「中文」重试）。");
+                  });
+                },
+                children: lang === "zh" ? "EN 原文" : "中文"
+              }),
+              jsx.jsx("button", { type: "button", className: "igc-act", disabled: busy, onClick: function () { setTexts({ en: c.prompt, zh: typeof c.prompt_zh === "string" ? c.prompt_zh : "" }); }, children: "重置提示词" }),
+              jsx.jsx("button", { type: "button", className: "igc-act", disabled: busy, onClick: function () { copyText(lang === "zh" ? texts.zh : texts.en); }, children: "复制" })
+            ] })
+          ] }),
+          jsx.jsx("div", { className: "igc-try-right", children:
+            image
+              ? jsx.jsx("img", { src: image, alt: "生成结果" })
+              : jsx.jsx("div", { className: "igc-try-placeholder", children:
+                  busy
+                    ? jsx.jsx("span", { className: "igc-try-busy", children: "正在调用 ollama 生成图片…\n（队列串行执行，请耐心等待）" })
+                    : "生成的图片会显示在这里\n点击左下「⚡ 生成」开始"
+                })
+          })
+        ] })
+      });
+    }
+
+    // ───────────────────────── environment guide (ollama + draw) ─────────────────────────
+    // Opens when 试一试 is clicked while ollama or the draw model is missing:
+    // step 1 guides starting ollama, step 2 downloads x/z-image-turbo through
+    // the host half (ollama pull → cp draw) with live progress from the server.
+    function GuidePanel(props) {
+      var open = !!props.open;
+      var s = props.status || { running: false, drawReady: false, ensure: null };
+      var ensure = s.ensure || {};
+      var [starting, setStarting] = React.useState(false);
+
+      React.useEffect(function () {
+        if (!open) setStarting(false);
+      }, [open]);
+
+      React.useEffect(function () {
+        if (!open) return undefined;
+        function onKey(e) {
+          if (e.key === "Escape") { e.stopPropagation(); props.onClose(); }
+        }
+        window.addEventListener("keydown", onKey, true);
+        return function () { window.removeEventListener("keydown", onKey, true); };
+      }, [open, props]);
+
+      if (!open) return null;
+
+      var onEnsure = function () {
+        setStarting(true);
+        fetch(BASE + "/ollama-ensure", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })
+          .then(function (r) { return r.json(); })
+          .then(function () { setStarting(false); props.onRefresh(); })
+          .catch(function () { setStarting(false); props.onRefresh(); });
+      };
+
+      var phaseText = {
+        pulling: "正在下载 x/z-image-turbo（约 32GB，视网速可能需要较长时间）…",
+        copying: "下载完成，正在复制为 draw 标签…",
+        cleaning: "清理中间标签…",
+        done: "完成",
+        error: "失败"
+      };
+      var pct = typeof ensure.pct === "number" ? ensure.pct : null;
+
+      return jsx.jsx("div", {
+        className: "igc-guide",
+        "data-open": true,
+        onClick: function (e) { if (e.target === e.currentTarget) props.onClose(); },
+        children: jsx.jsxs("div", { className: "igc-guide-box", children: [
+          jsx.jsxs("div", { className: "igc-guide-head", children: [
+            jsx.jsx("h3", { className: "igc-guide-title", children: "环境准备 · 使用「试一试」生成图片" }),
+            jsx.jsx("button", { type: "button", className: "igc-guide-close", "aria-label": "关闭", title: "关闭 (Esc)", onClick: props.onClose, children: "✕" })
+          ] }),
+
+          jsx.jsxs("div", { className: "igc-guide-step", children: [
+            jsx.jsx("h4", { children: "第 1 步 · 启动 ollama" }),
+            s.running
+              ? jsx.jsx("div", { className: "igc-guide-note", children: [jsx.jsx("span", { className: "igc-guide-ok", children: "✓ ollama 已在本机运行（127.0.0.1:11434）" })] })
+              : jsx.jsxs("div", { className: "igc-guide-note", children: [
+                  jsx.jsx("div", { children: [jsx.jsx("span", { className: "igc-guide-bad", children: "✗ 未检测到 ollama" }), " — 请先安装并启动："] }),
+                  jsx.jsx("div", { className: "igc-guide-cmd", children: ["# macOS", "brew install ollama", "ollama serve", "", "# 或从 https://ollama.com/download 下载桌面版并打开"].join("\n") }),
+                  jsx.jsx("div", { children: "启动后点「重新检测」；面板打开期间也会每 2.5 秒自动重试。" })
+                ] })
+          ] }),
+
+          jsx.jsxs("div", { className: "igc-guide-step", children: [
+            jsx.jsx("h4", { children: "第 2 步 · 安装 draw 模型" }),
+            s.drawReady
+              ? jsx.jsx("div", { className: "igc-guide-note", children: [jsx.jsx("span", { className: "igc-guide-ok", children: "✓ draw 模型已就绪" })] })
+              : ensure.active
+                ? jsx.jsxs("div", { className: "igc-guide-note", children: [
+                    jsx.jsx("div", { children: phaseText[ensure.phase] || ensure.phase }),
+                    pct !== null ? jsx.jsx("div", { className: "igc-guide-bar", children: jsx.jsx("i", { style: { width: Math.min(100, Math.max(2, pct)) + "%" } }) }) : null,
+                    ensure.tail ? jsx.jsx("div", { className: "igc-guide-tail", children: ensure.tail }) : null
+                  ] })
+                : jsx.jsxs("div", { className: "igc-guide-note", children: [
+                    jsx.jsx("div", { children: "点击「开始下载」后，宿主端将在后台执行（约 32GB）：" }),
+                    jsx.jsx("div", { className: "igc-guide-cmd", children: ["ollama pull x/z-image-turbo", "ollama cp x/z-image-turbo draw   # 改名为 draw", "ollama rm x/z-image-turbo         # 清理中间标签"].join("\n") }),
+                    ensure.phase === "error"
+                      ? jsx.jsxs("div", { className: "igc-try-note igc-try-err", children: ["上次失败：", String(ensure.error || "未知错误"), " — 可重试"] })
+                      : null,
+                    ensure.tail && ensure.phase === "error" ? jsx.jsx("div", { className: "igc-guide-tail", children: ensure.tail }) : null
+                  ] })
+          ] }),
+
+          jsx.jsxs("div", { className: "igc-guide-actions", children: [
+            !s.running
+              ? jsx.jsx("button", { type: "button", className: "igc-btn", onClick: function () { props.onRefresh(); }, children: "重新检测 ollama" })
+              : null,
+            !s.drawReady && !ensure.active
+              ? jsx.jsx("button", { type: "button", className: "igc-btn igc-btn-primary", disabled: !s.running || starting, onClick: onEnsure, title: s.running ? "后台执行 pull + cp（约 32GB）" : "请先完成第 1 步", children: starting ? "正在启动…" : ensure.phase === "error" ? "重试下载" : "开始下载 draw 模型" })
+              : null,
+            s.running && s.drawReady
+              ? jsx.jsxs("div", { className: "igc-guide-note", style: { flex: "1" }, children: [jsx.jsx("span", { className: "igc-guide-ok", children: "✓ 环境就绪" }), " — 回到画廊点「⚡ 试一试」即可编辑提示词并生成。"] })
+              : null,
+            jsx.jsx("button", { type: "button", className: "igc-btn", style: { marginLeft: "auto" }, onClick: props.onClose, children: "关闭" })
+          ] })
+        ] })
+      });
+    }
+
+    // ───────────────────────── plugin apply ─────────────────────────
+    var inject = ["slots"];
+    function apply(ctx) {
+      ctx.effect(function () {
+        var disposers = [
+          ctx.slots.inject("sidebar.footer.action", function () {
+            return ctx.slots.register({
+              name: "sidebar.footer.action",
+              id: "dsh-image-creator-launch",
+              order: 12,
+              inject: function () { return {}; }
+            }, Launcher);
+          }),
+          ctx.slots.inject("shell.overlay", function () {
+            return ctx.slots.register({
+              name: "shell.overlay",
+              id: "dsh-image-creator",
+              order: 12,
+              inject: function () { return {}; }
+            }, GalleryOverlay);
+          })
+        ];
+        return function () { for (var i = 0; i < disposers.length; i++) disposers[i](); };
+      }, "dsh-image-creator: launcher + gallery overlay");
+    }
+
+    exports.apply = apply;
+    exports.inject = inject;
+    exports.store = galleryStore;
+    return module.exports;
+  }
+});

@@ -1,0 +1,14 @@
+# The dsh bundle patch shipped inside this package. Declared via
+# `dsh.bundle.patch` in package.json, this layer becomes active automatically
+# after `dsh plugin --profile web add link:<this-dir>` — no manual
+# cordis.patch.yml editing needed.
+#
+# config.dataRoot (optional): overrides the dataset root resolved relative to
+# the plugin package. Default: src/awesome-gpt-image-2/data (the cloned repo).
+#
+# config.llmProvider / config.llmModel (optional): the dsh llm route used by
+# POST /image-gallery/smart-search. Priority: the ACTIVE session's current
+# model selection, then this config pair, then the first provider/model.
+- insert:
+    - id: image-creator
+      name: dsh-image-creator

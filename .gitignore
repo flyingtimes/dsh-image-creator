@@ -1,0 +1,13 @@
+# Node
+node_modules/
+
+# translation script in-flight artifacts
+*.tmp
+src/awesome-gpt-image-2/data/cases_with_trans.json.tmp
+
+# OS / editor noise
+.DS_Store
+*.log
+
+# throwaway harness files (dot-prefixed scratch scripts)
+.[!.]*.mjs
