@@ -26,6 +26,7 @@ import { createReadStream, existsSync, readFileSync, unlinkSync } from 'node:fs'
 import { lstat, readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DATA_CACHE, DATA_PENDING, dataState, provisionData, servingDataRoot } from './data-provision.js';
 
 const PLUGIN_ROOT = dirname(fileURLToPath(import.meta.url));
 
@@ -104,7 +105,17 @@ export function apply(ctx, config = {}) {
       return;
     }
     if (rel === 'smart-search') {
-      await handleSmartSearch(req, res, config, dataRoot, webServerRef);
+      let smartRoot = dataRoot;
+      try { smartRoot = await servingDataRoot(dataRoot); }
+      catch (e) {
+        if (e === DATA_PENDING) {
+          res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'retry-after': '3' });
+          res.end(Buffer.from(JSON.stringify({ ok: false, reason: 'DATA_PENDING', ...dataState })));
+          return;
+        }
+        throw e;
+      }
+      await handleSmartSearch(req, res, config, smartRoot, webServerRef);
       return;
     }
 
@@ -117,17 +128,49 @@ export function apply(ctx, config = {}) {
       return;
     }
 
+    // Dataset provisioning status / retry (npm installs download on first use).
+    if (rel === 'data-status') {
+      const body = Buffer.from(JSON.stringify({ ok: true, ...dataState, cache: DATA_CACHE }));
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache' });
+      res.end(req.method === 'HEAD' ? undefined : body);
+      return;
+    }
+    if (rel === 'data-ensure') {
+      if (req.method !== 'POST') { res.writeHead(405, { allow: 'POST' }); res.end(); return; }
+      if (!sameOrigin(req)) { res.writeHead(403); res.end(); return; }
+      provisionData();
+      const body = Buffer.from(JSON.stringify({ ok: true, ...dataState }));
+      res.writeHead(202, { 'content-type': 'application/json; charset=utf-8' });
+      res.end(body);
+      return;
+    }
+
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { allow: 'GET, HEAD' });
       res.end();
       return;
     }
 
+    // Resolve the serving root; while the dataset is being provisioned answer
+    // 503 with progress so the client can poll and render a download state.
+    let root;
+    try {
+      root = await servingDataRoot(dataRoot);
+    } catch (e) {
+      if (e === DATA_PENDING) {
+        const body = Buffer.from(JSON.stringify({ ok: false, reason: 'DATA_PENDING', ...dataState }));
+        res.writeHead(503, { 'content-type': 'application/json; charset=utf-8', 'retry-after': '3', 'cache-control': 'no-cache' });
+        res.end(body);
+        return;
+      }
+      throw e;
+    }
+
     if (rel === '') {
       const body = Buffer.from(JSON.stringify({
         ok: true,
         plugin: 'dsh-image-creator',
-        dataRoot,
+        dataRoot: root,
         files: ['cases.json', 'cases_with_trans.json', 'style-library.json', 'images/*']
       }));
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache' });
@@ -135,8 +178,8 @@ export function apply(ctx, config = {}) {
       return;
     }
 
-    const file = resolve(dataRoot, rel);
-    if (file !== dataRoot && !file.startsWith(dataRoot + sep)) {
+    const file = resolve(root, rel);
+    if (file !== root && !file.startsWith(root + sep)) {
       res.writeHead(404);
       res.end();
       return;

@@ -201,11 +201,16 @@ window.__ModuleLoader__.load({
         // Prefer the translated dataset (cases_with_trans.json, produced by
         // scripts/translate-cases.mjs: every case gains prompt_zh); fall back
         // to the raw cases.json so the gallery works before translations exist.
+        var pending = function (r) {
+          var err = new Error("数据集准备中");
+          err.pending = r.status === 503;
+          return err;
+        };
         dataPromise = Promise.all([
           fetch(BASE + "/cases_with_trans.json").then(function (r) {
             if (r.ok) return r.json();
             return fetch(BASE + "/cases.json").then(function (r2) {
-              if (!r2.ok) throw new Error("cases.json " + r2.status);
+              if (!r2.ok) { if (r2.status === 503) throw pending(r2); throw new Error("cases.json " + r2.status); }
               return r2.json();
             });
           }),
@@ -348,12 +353,36 @@ window.__ModuleLoader__.load({
     function GalleryBody() {
       var [data, setData] = React.useState(null);
       var [error, setError] = React.useState("");
+      // dataset provisioning (npm installs): null | {phase, received, total, files, error}
+      var [provision, setProvision] = React.useState(null);
 
       React.useEffect(function () {
         var alive = true;
+        var poll = null;
         loadData().then(function (loaded) { if (alive) setData(loaded); })
-          .catch(function (err) { if (alive) setError(String(err && err.message || err)); });
-        return function () { alive = false; };
+          .catch(function (err) {
+            if (!alive) return;
+            if (err && err.pending) {
+              // dataset is downloading on the host: poll /data-status until done
+              setProvision({ phase: "downloading", received: 0, total: 0, files: 0, error: "" });
+              poll = setInterval(function () {
+                fetch(BASE + "/data-status").then(function (r) { return r.json(); }).then(function (s) {
+                  if (!alive) return;
+                  if (s.phase === "done") {
+                    clearInterval(poll);
+                    setProvision(null);
+                    loadData().then(function (loaded) { if (alive) setData(loaded); })
+                      .catch(function (e2) { if (alive) setError(String(e2 && e2.message || e2)); });
+                  } else {
+                    setProvision({ phase: s.phase, received: s.received, total: s.total, files: s.files, error: s.error || "" });
+                  }
+                }).catch(function () { /* transient poll failure: keep polling */ });
+              }, 3000);
+            } else {
+              setError(String(err && err.message || err));
+            }
+          });
+        return function () { alive = false; if (poll) clearInterval(poll); };
       }, []);
 
       var [query, setQuery] = React.useState("");
@@ -470,8 +499,29 @@ window.__ModuleLoader__.load({
         return function () { window.removeEventListener("keydown", onKey); };
       }, [previewId, filtered]);
 
-      if (error) {
+      if (error && !provision) {
         return jsx.jsx("div", { className: "igc-page", children: jsx.jsx("div", { className: "igc-empty", children: ["数据加载失败：", error, "（宿主路由 ", BASE, " 未就绪？）"] }) });
+      }
+      if (provision) {
+        var pct = provision.total ? Math.min(100, Math.round(provision.received / provision.total * 100)) : 0;
+        var mb = function (n) { return (n / 1048576).toFixed(1) + " MB"; };
+        var phaseText = {
+          downloading: "下载中 " + pct + "%（" + mb(provision.received) + (provision.total ? " / " + mb(provision.total) : "") + "）",
+          extracting: "解压中…（已写入 " + provision.files + " 个文件）",
+          installing: "安装到本地缓存…",
+          error: "下载失败：" + (provision.error || "未知错误")
+        }[provision.phase] || provision.phase;
+        return jsx.jsxs("div", { className: "igc-page", children: [
+          jsx.jsx("div", { className: "igc-empty", children: ["首次运行：正在准备数据集（约 154 MB，来自 GitHub，仅此一次）", jsx.jsx("br"), jsx.jsx("b", { children: phaseText })] }),
+          provision.phase === "downloading"
+            ? jsx.jsx("div", { style: { width: "320px", height: "8px", background: "#e5e7eb", borderRadius: "4px", margin: "12px auto", overflow: "hidden" }, children: jsx.jsx("div", { style: { width: pct + "%", height: "100%", background: "#2563eb", transition: "width .3s" } }) })
+            : null,
+          provision.phase === "error"
+            ? jsx.jsx("button", { type: "button", className: "igc-btn", style: { marginTop: "8px" }, onClick: function () {
+                fetch(BASE + "/data-ensure", { method: "POST" }).catch(function () {});
+              }, children: "重试下载" })
+            : null
+        ] });
       }
       if (!data) {
         return jsx.jsx("div", { className: "igc-loading", children: "正在加载 529 个案例…" });

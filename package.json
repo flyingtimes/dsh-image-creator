@@ -1,7 +1,7 @@
 {
   "name": "dsh-image-creator",
-  "version": "0.1.0",
-  "description": "GPT-Image2 提示词画廊 — DeepSeek Harness web client plugin: a fullscreen gallery over the awesome-gpt-image-2 dataset (cases.json + images), with search, category/style/scene filters, featured strip, full-prompt preview and one-click copy.",
+  "version": "0.2.0",
+  "description": "GPT-Image2 提示词画廊 — DeepSeek Harness web client plugin: a floating gallery over the awesome-gpt-image-2 dataset, with search, category/style/scene filters, AI semantic search via the session's LLM, zh/en prompt toggle, and one-click local image generation via ollama.",
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -12,9 +12,20 @@
   "files": [
     "index.js",
     "client.js",
+    "data-provision.js",
     "cordis.patch.yml",
-    "README.md"
+    "README.md",
+    "docs",
+    "scripts"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flyingtimes/dsh-image-creator.git"
+  },
+  "bugs": {
+    "url": "https://github.com/flyingtimes/dsh-image-creator/issues"
+  },
+  "homepage": "https://github.com/flyingtimes/dsh-image-creator#readme",
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -33,7 +44,9 @@
     "client-plugin",
     "gallery",
     "gpt-image-2",
-    "prompt"
+    "prompt",
+    "ollama",
+    "image-generation"
   ],
   "license": "MIT"
 }

@@ -28,6 +28,8 @@ GPT-Image2 提示词画廊 — DeepSeek Harness web 客户端插件。仿 [gpt-i
 | `GET /image-gallery/ollama-status` | 探测 ollama 运行状态 + draw 模型是否就绪 + 后台下载进度（4s 缓存） |
 | `POST /image-gallery/ollama-ensure` | 触发 draw 模型准备（幂等：已就绪直接返回；缺 ollama 返回 need:ollama）；同源校验 |
 | `POST /image-gallery/smart-search` | `{query}` → dsh llm 语义排序（活动会话模型优先），返回 `{ok, ids[≤24], provider, model, routeSource}`；同源校验；90s 超时；查询缓存 |
+| `GET /image-gallery/data-status` | 数据集供给进度（phase/received/total/files/error；npm 安装首运行下载用） |
+| `POST /image-gallery/data-ensure` | 触发/重试数据集下载（幂等；同源校验） |
 
 数据根默认 `<pluginRoot>/src/awesome-gpt-image-2/data`；可在 profile patch 里用 `dataRoot` 覆盖（相对插件包解析）。AI 筛选模型优先级：当前活动会话的选择 > 行配置 `llmProvider` + `llmModel` > 第一个 provider 及其第一个模型。已做目录穿越防护与扩展名白名单。
 
@@ -44,9 +46,19 @@ node scripts/translate-cases.mjs --model ornith-1.5:35b --ctx 8192
 
 ## 安装
 
+方式一（npm，推荐）：
+
+```bash
+dsh plugin --profile web add dsh-image-creator
+# 重启 dsh web 生效（client 模块在启动时扫描）
+```
+
+npm 包只含插件代码（数据集 154MB 不随包发布）。首次打开画廊时宿主端自动从本仓库 GitHub tarball 下载数据集到 `~/.dsh/dsh-image-creator/data`（带进度显示，仅此一次；镜像/测试可用环境变量 `DSH_IMAGE_CREATOR_DATA_URL` 指向同布局 tar.gz）。
+
+方式二（本地 link，开发用）：
+
 ```bash
 dsh plugin --profile web add link:/Users/clark/code/dsh-image-creator
-# 重启 dsh web 生效（client 模块在启动时扫描）
 ```
 
 侧边栏底部出现「图片画廊」按钮，点击在页面上方浮出居中画廊面板（96vw × 92vh 以内）。面板自身滚动展示全部内容：顶栏与筛选条 sticky 固定，内容区下滚加载。Esc / 点遮罩 / 顶栏 ✕ 关闭，原页面不被替换。
@@ -57,6 +69,7 @@ dsh plugin --profile web add link:/Users/clark/code/dsh-image-creator
 package.json        # dsh.bundle.patch + dsh.client（web 平台，立即注入）
 cordis.patch.yml    # profile 层：插入 image-creator 行
 index.js            # 宿主半边：webServer 前缀路由（守卫式注册，非 web profile 下空转）
+data-provision.js   # 数据集自举：npm 安装首运行从 GitHub tarball 下载解压到 ~/.dsh 缓存（守卫式解压）
 client.js           # 浏览器半边：sidebar.footer.action 启动器 + shell.overlay 悬浮画廊层
 scripts/translate-cases.mjs  # 独立翻译脚本：cases.json → cases_with_trans.json
 src/awesome-gpt-image-2/   # 数据集 data/（cases + style-library + images，取自上游仓库后仅保留数据与 LICENSE）
@@ -87,3 +100,4 @@ docs/               # 数据结构逆向文档
 | 16 | 路由修正 | 「广告」匹配 0 条（deepseek-official / deepseek-v4-flash）；模型不要用默认的，用当前活动 session 的模型 | 双根因：① maxTokens 600 被推理型模型的思考烧光、正文为空 → 提至 4096；② 路由落到配置异常的 provider；模型解析改为优先读活动会话当前选择（经 app 自身 RPC 载体 /api/session.list 最新会话 → /api/session.models current，30s 缓存，GUI 切模型即时跟随）> 行配置 > 第一个 provider；横幅标注「· 当前会话」；0 结果时回显模型原始输出（rawTail）辅助诊断 |
 | 17 | 发布 | 清理无效无用文件；安全漏洞检查；提交代码到 GitHub 仓库 | 项目本就无残留（复核根目录/docs/scripts）；密钥模式全库扫描 0 命中、新代码复查无新增攻击面；补 .gitignore；git init + 571 文件提交并创建 https://github.com/flyingtimes/dsh-image-creator 推送 main |
 | 18 | 归档 | 把会话中的需求整理成「需求+响应概述」表格加进 README，记录完整构建过程 | 本表 |
+| 19 | npm 发布 | 翻译全量后提交 GitHub 并打标签；插件发布到 npm（`dsh plugin add dsh-image-creator` 一键加载） | npm 包仅含代码（47KB/8 文件）；数据集 154MB 由 data-provision.js 首运行自举——GitHub tarball（tag 优先、404 回退 main）→ 守卫式解压（拒绝 ../、绝对路径、symlink、AppleDouble）→ `~/.dsh/dsh-image-creator/data` 缓存（.version 版本标记，插件升级自动重下）；`GET /data-status` 进度 + `POST /data-ensure` 重试（同源校验）；客户端进度条 + 轮询；真实 tarball 全流程 + 恶意条目 6/6 + HTTP E2E 10/10 验证 |
