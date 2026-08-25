@@ -958,6 +958,100 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 海报排版系统 poster-layout-system ──
+      "poster-layout-system": {
+        controls: [
+          { key: "subject", label: "主视觉主体", type: "select", options: ["人物肖像", "产品静物", "建筑风景", "抽象图形", "美食"] },
+          { key: "headline", label: "主标题文案", type: "text", placeholder: "例如：城市之声" },
+          { key: "subline", label: "副标题文案", type: "text", placeholder: "例如：2026 夏季展览" },
+          { key: "layout", label: "版式结构", type: "segment", options: ["居中对称", "上图下文", "左右分栏", "满版出血"] },
+          { key: "colorMood", label: "配色情绪", type: "segment", options: ["单色大胆", "双色撞色", "柔和莫兰迪", "黑白点缀"] },
+          { key: "accent", label: "点缀色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "titleScale", label: "标题层级", type: "range", min: 1, max: 3, step: 1, ticks: ["常规", "醒目", "爆炸"] },
+          { key: "texture", label: "纸张纹理", type: "switch" },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["3:4", "1:1", "9:16", "4:3"] }
+        ],
+        defaults: { subject: "人物肖像", headline: "城市之声", subline: "2026 夏季展览", layout: "居中对称", colorMood: "黑白点缀", accent: "rose", titleScale: 2, texture: true, ratio: "3:4" },
+        presets: [
+          { name: "展览主视觉", icon: "🎭", patch: { subject: "人物肖像", headline: "独白", subline: "话剧演出季", layout: "居中对称", colorMood: "黑白点缀", accent: "rose", titleScale: 3, ratio: "3:4" } },
+          { name: "饮品新品", icon: "🥤", patch: { subject: "美食", headline: "夏日冰饮", subline: "第二杯半价", layout: "上图下文", colorMood: "双色撞色", accent: "emerald", titleScale: 2, ratio: "4:3" } },
+          { name: "城市影展", icon: "🏙️", patch: { subject: "建筑风景", headline: "垂直之城", subline: "建筑摄影十年", layout: "满版出血", colorMood: "单色大胆", accent: "amber", titleScale: 3, ratio: "9:16" } },
+          { name: "文学朗读会", icon: "📖", patch: { subject: "抽象图形", headline: "词语的形状", subline: "周五晚八点", layout: "左右分栏", colorMood: "柔和莫兰迪", accent: "violet", titleScale: 1, ratio: "3:4" } },
+          { name: "极简产品", icon: "📦", patch: { subject: "产品静物", headline: "一件", subline: "手工陶瓷系列", layout: "居中对称", colorMood: "单色大胆", accent: "blue", titleScale: 2, texture: false, ratio: "1:1" } }
+        ],
+        synopsis: function (v) { return (v.headline || "海报") + " · " + v.layout; },
+        compose: function (v) {
+          var SUB_EN = { "人物肖像": "a portrait photo subject", "产品静物": "a product still-life subject", "建筑风景": "an architectural landscape", "抽象图形": "an abstract geometric motif", "美食": "a food styling subject" };
+          var LAY_EN = { "居中对称": "centered symmetrical composition", "上图下文": "top image with text below", "左右分栏": "split left-right columns", "满版出血": "full-bleed edge-to-edge layout" };
+          var MOOD_EN = { "单色大胆": "one bold dominant color", "双色撞色": "two clashing complementary colors", "柔和莫兰迪": "soft muted Morandi tones", "黑白点缀": "black and white with one accent" };
+          var TS_EN = { 1: "moderate headline weight", 2: "strong dominant headline", 3: "oversized poster-scale headline" };
+          var en = "Graphic design poster: " + (SUB_EN[v.subject] || "a subject") + ", " + (LAY_EN[v.layout] || "centered layout")
+            + ", " + (MOOD_EN[v.colorMood] || "bold color") + " palette with " + v.accent + " accent, " + (TS_EN[v.titleScale] || "strong headline")
+            + (v.texture ? ", subtle paper grain texture" : ", clean flat digital finish")
+            + ". Headline reads \"" + (v.headline || "标题") + "\" and subline \"" + (v.subline || "") + "\" in Simplified Chinese, crisp typographic hierarchy, generous margins, professional print-poster quality, " + v.ratio + " format.";
+          var zh = "平面设计海报：" + v.subject + "主视觉，" + v.layout + "，" + v.colorMood + "、" + v.accent + "点缀"
+            + "，" + (v.titleScale === 1 ? "常规" : v.titleScale === 3 ? "超大爆炸式" : "醒目") + "标题层级"
+            + (v.texture ? "，带纸张肌理" : "，干净数字扁平")
+            + "。主标题「" + (v.headline || "标题") + "」副标题「" + (v.subline || "") + "」，清晰字级层级、充足留白、专业印刷海报质感，" + v.ratio + " 竖版。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["3:4"];
+          var ac = ACCENTS[v.accent];
+          var P;
+          if (v.colorMood === "黑白点缀") P = { bg: "#111114", text: "#f4f4f6", sub: "#9a9aa2", block: "#1d1d22", vblock: ac };
+          else if (v.colorMood === "柔和莫兰迪") P = { bg: "#e8e2da", text: "#5b564e", sub: "#948d81", block: "#d6cfc4", vblock: ac };
+          else if (v.colorMood === "双色撞色") P = { bg: ac, text: "#ffffff", sub: "rgba(255,255,255,.75)", block: "rgba(255,255,255,.16)", vblock: "#0f172a" };
+          else P = { bg: "#f2f3f5", text: "#101828", sub: "#66738c", block: "#dfe3ea", vblock: ac };
+          var hs = v.titleScale === 1 ? "13px" : v.titleScale === 3 ? "26px" : "19px";
+          var head = v.headline || "标题";
+          var sub = v.subline || "";
+          var grain = v.texture ? "url()" : "";
+          var visual = function (h, radius) {
+            return stBx({ height: h, borderRadius: radius == null ? 8 : radius, background: "linear-gradient(135deg," + P.vblock + "55," + P.block + ")", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }, [
+              stTxt({ "人物肖像": "👤", "产品静物": "📦", "建筑风景": "🏙️", "抽象图形": "◈", "美食": "🍹" }[v.subject] || "◈", "26px", P.text, 400)
+            ]);
+          };
+          var title = stBx({ display: "flex", flexDirection: "column", gap: 3 }, [
+            stTxt(head, hs, P.text, 900, { letterSpacing: ".04em" }),
+            sub ? stTxt(sub, "7px", P.sub, 600, { letterSpacing: ".22em" }) : null
+          ]);
+          var inner = null;
+          if (v.layout === "居中对称") {
+            inner = stBx({ height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", padding: 16 }, [
+              stTxt("EXHIBITION", "6px", P.sub, 700, { letterSpacing: ".3em" }),
+              visual("46%", 10),
+              stBx({ textAlign: "center" }, [title]),
+              stBx({ width: 26, height: 2, background: ac })
+            ]);
+          } else if (v.layout === "上图下文") {
+            inner = stBx({ height: "100%", display: "flex", flexDirection: "column", padding: 12, gap: 10 }, [
+              visual("58%", 8),
+              title,
+              stBx({ marginTop: "auto", display: "flex", justifyContent: "space-between" }, [stTxt("扫码了解更多", "6px", P.sub), stTxt(v.ratio, "6px", P.sub)])
+            ]);
+          } else if (v.layout === "左右分栏") {
+            inner = stBx({ height: "100%", display: "flex", padding: 14, gap: 12 }, [
+              stBx({ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 8 }, [title, stBx({ width: 22, height: 2, background: ac }), stTxt("与文字共处的静默空间", "6.5px", P.sub, 500, { lineHeight: 1.8 })]),
+              visual("100%", 8)
+            ]);
+          } else {
+            inner = stBx({ position: "relative", height: "100%", overflow: "hidden" }, [
+              stBx({ position: "absolute", right: -20, top: "12%", width: "68%", height: "62%", background: "linear-gradient(135deg," + P.vblock + "," + P.block + ")", borderRadius: "50% 40% 55% 45%", opacity: .85 }),
+              stBx({ position: "absolute", left: 14, bottom: 18, right: 14 }, [title]),
+              stBx({ position: "absolute", left: 14, top: 14 }, [stTxt("FULL BLEED", "5.5px", P.sub, 700, { letterSpacing: ".28em" })])
+            ]);
+          }
+          return stCanvas(d[0], d[1], P.bg, [inner], 10);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
