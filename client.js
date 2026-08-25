@@ -1052,6 +1052,81 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 运动商业 Campaign sports-campaign-poster ──
+      "sports-campaign-poster": {
+        controls: [
+          { key: "sport", label: "运动项目", type: "select", options: ["篮球", "足球", "网球", "滑板", "游泳", "田径"] },
+          { key: "pose", label: "运动员姿态", type: "segment", options: ["起跳瞬间", "冲刺", "扣杀", "静立凝视"] },
+          { key: "headline", label: "Campaign 标语", type: "text", placeholder: "例如：无惧重力" },
+          { key: "brandColor", label: "品牌主色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "lighting", label: "光影风格", type: "segment", options: ["硬朗棚拍", "黄昏逆光", "场馆顶光"] },
+          { key: "dataLayer", label: "数据可读层", type: "switch" },
+          { key: "logoPos", label: "品牌标识位置", type: "segment", options: ["左上", "右下", "居中底部"] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["3:4", "9:16", "16:9"] }
+        ],
+        defaults: { sport: "篮球", pose: "起跳瞬间", headline: "无惧重力", brandColor: "blue", lighting: "硬朗棚拍", dataLayer: true, logoPos: "右下", ratio: "3:4" },
+        presets: [
+          { name: "季后赛冲刺", icon: "🏀", patch: { sport: "篮球", pose: "起跳瞬间", headline: "无惧重力", brandColor: "blue", lighting: "场馆顶光" } },
+          { name: "草地决战", icon: "⚽", patch: { sport: "足球", pose: "冲刺", headline: "九十分钟", brandColor: "emerald", lighting: "黄昏逆光", ratio: "16:9" } },
+          { name: "夜光滑板", icon: "🛹", patch: { sport: "滑板", pose: "扣杀", headline: "城市即场地", brandColor: "violet", lighting: "黄昏逆光", ratio: "9:16" } },
+          { name: "白金网球", icon: "🎾", patch: { sport: "网球", pose: "扣杀", headline: "一击制胜", brandColor: "amber", lighting: "硬朗棚拍" } },
+          { name: "破浪之泳", icon: "🏊", patch: { sport: "游泳", pose: "冲刺", headline: "切开水面", brandColor: "rose", lighting: "场馆顶光", dataLayer: false } }
+        ],
+        synopsis: function (v) { return (v.headline || "Campaign") + " · " + v.sport; },
+        compose: function (v) {
+          var S_EN = { "篮球": "basketball", "足球": "soccer", "网球": "tennis", "滑板": "skateboarding", "游泳": "swimming", "田径": "track and field" };
+          var PO_EN = { "起跳瞬间": "frozen mid-air at the peak of a jump", "冲刺": "exploding into a sprint", "扣杀": "a decisive power smash", "静立凝视": "standing still, locked-in stare" };
+          var LI_EN = { "硬朗棚拍": "hard studio strobes with crisp rim light", "黄昏逆光": "golden-hour backlight with long shadows", "场馆顶光": "dramatic arena top light" };
+          var LO_EN = { "左上": "top-left", "右下": "bottom-right", "居中底部": "centered bottom" };
+          var en = "Commercial sports campaign poster: a " + (S_EN[v.sport] || "sports") + " athlete " + (PO_EN[v.pose] || "mid-action")
+            + ", " + (LI_EN[v.lighting] || "studio lighting") + ", " + v.brandColor + " brand color scheme, clean composition with strong negative space"
+            + (v.dataLayer ? ", a readable stats layer (name + number + one metric)" : "")
+            + ". Bold headline reads \"" + (v.headline || "标语") + "\" in Simplified Chinese, brand logo placed " + (LO_EN[v.logoPos] || "bottom-right")
+            + ", advertising-grade retouch, high contrast, sweat and fabric detail, " + v.ratio + " format.";
+          var zh = "商业运动 Campaign 海报：" + v.sport + "运动员" + v.pose + "，" + v.lighting + "，" + v.brandColor + "品牌主色，干净构图与强负空间"
+            + (v.dataLayer ? "，含可读数据层（姓名+号码+一项数据）" : "")
+            + "。大标语「" + (v.headline || "标语") + "」，品牌标识位于" + v.logoPos
+            + "，广告级修图、高对比、汗珠与布料细节，" + v.ratio + " 画幅。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["3:4"];
+          var ac = ACCENTS[v.brandColor];
+          var P = stPal(v.lighting === "场馆顶光");
+          var ICON = { "篮球": "🏀", "足球": "⚽", "网球": "🎾", "滑板": "🛹", "游泳": "🏊", "田径": "🏃" }[v.sport] || "🏃";
+          var lightBg = v.lighting === "黄昏逆光"
+            ? "linear-gradient(180deg,#2b1a3d 0%,#f59e0b66 60%," + ac + "55 100%)"
+            : v.lighting === "场馆顶光"
+              ? "radial-gradient(80% 55% at 50% 8%," + ac + "44,transparent 70%),#0c1220"
+              : "linear-gradient(160deg," + ac + "22,#0e1424)";
+          var poseTilt = v.pose === "起跳瞬间" ? -8 : v.pose === "冲刺" ? 14 : v.pose === "扣杀" ? -18 : 0;
+          var logo = stBx({ display: "flex", alignItems: "center", gap: 4 }, [
+            stBx({ width: 9, height: 9, borderRadius: 2, background: ac }),
+            stTxt("BRAND", "5.5px", P.text, 800, { letterSpacing: ".18em" })
+          ]);
+          var logoPos = v.logoPos === "左上" ? { position: "absolute", left: 12, top: 12 } : v.logoPos === "居中底部" ? { position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: 12 } : { position: "absolute", right: 12, bottom: 12 };
+          var stats = v.dataLayer ? stBx({ position: "absolute", left: 12, bottom: 12, display: "flex", gap: 8, alignItems: "center" }, [
+            stBx({ padding: "3px 7px", borderRadius: 4, background: ac, color: "#fff", fontSize: "6px", fontWeight: 800 }, ["#23"]),
+            stBx({ display: "flex", flexDirection: "column" }, [stTxt("李 · 前锋", "6px", P.text, 700), stTxt("赛季得分 28.4", "5.5px", P.sub)])
+          ]) : null;
+          var inner = stBx({ position: "relative", height: "100%", overflow: "hidden" }, [
+            stBx(Object.assign({ position: "absolute", left: "50%", top: "42%" }, { transform: "translate(-50%,-50%) rotate(" + poseTilt + "deg)", fontSize: "54px", filter: "drop-shadow(0 10px 18px rgba(0,0,0,.45))" }), [ICON]),
+            stBx({ position: "absolute", left: 14, top: "58%" }, [
+              stTxt(v.headline || "标语", v.ratio === "9:16" ? "21px" : "17px", "#fff", 900, { letterSpacing: ".06em", textShadow: "0 2px 12px rgba(0,0,0,.5)" })
+            ].concat(v.dataLayer ? [stTxt("CAMPAIGN 2026", "5.5px", P.sub, 700, { letterSpacing: ".3em" })] : [])),
+            stBx(logoPos, [logo]),
+            stats
+          ]);
+          return stCanvas(d[0], d[1], lightBg, [inner], 12);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
