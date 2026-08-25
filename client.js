@@ -1900,6 +1900,78 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 街头意外瞬间摄影 street-accident-moment ──
+      "street-accident-moment": {
+        controls: [
+          { key: "moment", label: "意外瞬间", type: "select", options: ["咖啡泼洒", "风吹裙摆", "气球飞走", "水洼溅起", "鸽子惊起", "纸片纷飞"] },
+          { key: "camHeight", label: "机位高度", type: "segment", options: ["腰部平拍", "高角度俯拍", "贴地仰拍"] },
+          { key: "lens", label: "镜头", type: "segment", options: ["28mm 广角", "50mm 标准", "135mm 长焦"] },
+          { key: "streetBg", label: "街景环境", type: "select", options: ["清晨市场", "十字路口", "老城窄巷", "地铁站口", "雨天人行道"] },
+          { key: "freeze", label: "瞬间凝固程度", type: "range", min: 1, max: 3, step: 1, ticks: ["高速凝固", "临界拖影", "长曝虚化"] },
+          { key: "bystanders", label: "路人反应", type: "switch" },
+          { key: "candidNote", label: "抓拍感约束", type: "switch" },
+          { key: "accent", label: "色调倾向", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "冷蓝" }, { v: "violet", c: "#8b5cf6", n: "紫调" },
+            { v: "emerald", c: "#10b981", n: "青绿" }, { v: "rose", c: "#f43f5e", n: "暖红" },
+            { v: "amber", c: "#f59e0b", n: "暖黄" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["3:2", "4:3", "16:9"] }
+        ],
+        defaults: { moment: "咖啡泼洒", camHeight: "腰部平拍", lens: "50mm 标准", streetBg: "十字路口", freeze: 2, bystanders: true, candidNote: true, accent: "amber", ratio: "3:2" },
+        presets: [
+          { name: "泼洒的拿铁", icon: "☕", patch: { moment: "咖啡泼洒", streetBg: "清晨市场", freeze: 2, accent: "amber" } },
+          { name: "狂风时刻", icon: "🍃", patch: { moment: "风吹裙摆", streetBg: "地铁站口", freeze: 3, accent: "blue", lens: "135mm 长焦" } },
+          { name: "气球逃亡", icon: "🎈", patch: { moment: "气球飞走", streetBg: "老城窄巷", freeze: 1, accent: "rose", camHeight: "高角度俯拍" } },
+          { name: "水洼爆裂", icon: "💧", patch: { moment: "水洼溅起", streetBg: "雨天人行道", freeze: 1, accent: "violet", lens: "28mm 广角" } },
+          { name: "鸽群惊起", icon: "🕊️", patch: { moment: "鸽子惊起", streetBg: "十字路口", freeze: 2, accent: "emerald", bystanders: true } }
+        ],
+        synopsis: function (v) { return v.moment + " · " + v.streetBg; },
+        compose: function (v) {
+          var M_EN = { "咖啡泼洒": "coffee splashing mid-air from a dropped cup", "风吹裙摆": "a dress caught by a gust of wind", "气球逃亡": "a bunch of balloons escaping upward", "水洼溅起": "a puddle exploding under a footstep", "鸽子惊起": "pigeons bursting into flight", "纸片纷飞": "papers scattering in the air" };
+          var C_EN = { "腰部平拍": "waist-level candid angle", "高角度俯拍": "high overlooking angle", "贴地仰拍": "ground-level low angle" };
+          var L_EN = { "28mm 广角": "28mm wide", "50mm 标准": "50mm standard", "135mm 长焦": "135mm telephoto compression" };
+          var S_EN = { "清晨市场": "an early-morning market", "十字路口": "a busy crossing", "老城窄巷": "an old-town alley", "地铁站口": "a subway exit", "雨天人行道": "a rainy sidewalk" };
+          var F_EN = { 1: "high-speed frozen droplets", 2: "critical half-frozen motion with edge blur", 3: "long-exposure streaks" };
+          var en = "Candid street photograph capturing " + (M_EN[v.moment] || "an unexpected street moment") + " in " + (S_EN[v.streetBg] || "a street")
+            + ", " + (C_EN[v.camHeight] || "waist-level") + " on a " + (L_EN[v.lens] || "50mm") + ", " + (F_EN[v.freeze] || "half-frozen motion")
+            + (v.bystanders ? ", blurred bystanders reacting at the edges" : "")
+            + (v.candidNote ? ", strictly un-posed: no eye contact with camera, no studio gloss, imperfect framing like a snatched decisive moment" : "")
+            + ", " + v.accent + " color lean, reportage authenticity, " + v.ratio + " frame.";
+          var zh = "街头抓拍：在" + v.streetBg + "捕捉" + v.moment + "的瞬间，" + v.camHeight + "、" + v.lens + "，" + (v.freeze === 1 ? "高速凝固液滴" : v.freeze === 3 ? "长曝拖影" : "临界半凝固+边缘拖影")
+            + (v.bystanders ? "，边缘虚化的路人反应" : "")
+            + (v.candidNote ? "，严格非摆拍：无镜头对视、无广告棚拍光、构图略带缺陷的抓拍感" : "")
+            + "，" + v.accent + "色调倾向、纪实真实感，" + v.ratio + " 画幅。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["3:2"];
+          var ac = ACCENTS[v.accent];
+          var BG = {
+            "清晨市场": "linear-gradient(180deg,#e8dcc8 0%,#c9a97e 58%,#8f7452 100%)",
+            "十字路口": "linear-gradient(180deg,#c4cfdd 0%,#8d99ab 55%,#4a5158 100%)",
+            "老城窄巷": "linear-gradient(90deg,#d8cbb8 0%,#a89880 60%,#6b5d4a 100%)",
+            "地铁站口": "linear-gradient(180deg,#9aa8b8 0%,#5d6b7d 60%,#2e3742 100%)",
+            "雨天人行道": "linear-gradient(180deg,#8a94a4 0%,#5a6678 55%,#39424e 100%)"
+          };
+          var MOTION_ICON = { "咖啡泼洒": "☕", "风吹裙摆": "🍃", "气球逃亡": "🎈", "水洼溅起": "💧", "鸽子惊起": "🕊️", "纸片纷飞": "📄" };
+          var fx = v.freeze === 1 ? { filter: "none" } : v.freeze === 2 ? { filter: "blur(.8px)" } : { filter: "blur(2.2px)" };
+          var camY = v.camHeight === "高角度俯拍" ? "38%" : v.camHeight === "贴地仰拍" ? "66%" : "50%";
+          var bits = (v.moment === "鸽子惊起" ? ["🕊️", "🕊️", "🕊️"] : [MOTION_ICON[v.moment], MOTION_ICON[v.moment]]).map(function (ic, i) {
+            return stBx({ position: "absolute", left: 30 + i * 26 + "%", top: (28 + i * 16) + "%", fontSize: 20 - i * 3, transform: "rotate(" + (i % 2 ? 14 : -12) + "deg)" }, [ic], "m" + i);
+          });
+          var inner = stBx({ height: "100%", position: "relative", background: BG[v.streetBg] || BG["十字路口"], overflow: "hidden" }, [
+            stBx(Object.assign({ position: "absolute", left: "44%", top: camY, transform: "translate(-50%,-50%)", fontSize: "34px" }, fx), ["🚶"]),
+            stBx({ position: "absolute", inset: 0 }, bits),
+            v.bystanders ? stBx({ position: "absolute", left: 12, bottom: 10, display: "flex", gap: 8, opacity: .55, filter: "blur(1.4px)" }, ["🧍", "🧍‍♀️"].map(function (b, i) { return stBx({ fontSize: "17px" }, [b], "b" + i); })) : null,
+            v.candidNote ? stBx({ position: "absolute", right: 9, top: 9, border: "1px solid rgba(255,255,255,.5)", borderRadius: 3, padding: "2px 5px", transform: "rotate(3deg)" }, [stTxt("AF-C · 连拍", "5px", "#ffffffcc", 700)]) : null,
+            stBx({ position: "absolute", inset: 0, background: "radial-gradient(110% 90% at 42% " + camY + ",transparent 55%,rgba(8,10,16,.4) 100%)" })
+          ]);
+          return stCanvas(d[0], d[1], BG[v.streetBg] || "#8d99ab", [inner], 4);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
