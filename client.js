@@ -1276,6 +1276,89 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 自然科普海报 nature-science-poster ──
+      "nature-science-poster": {
+        controls: [
+          { key: "subject", label: "科普主体", type: "select", options: ["蜂鸟悬停", "深海发光鱼", "蝴蝶蜕变", "红杉年轮", "蜂巢结构", "极光成因"] },
+          { key: "styleNote", label: "图注风格", type: "segment", options: ["手绘博物志", "精确插画", "摄影特写"] },
+          { key: "labels", label: "标注箭头", type: "switch" },
+          { key: "funFact", label: "冷知识框", type: "switch" },
+          { key: "latinName", label: "拉丁学名", type: "switch" },
+          { key: "accent", label: "强调色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "bgMode", label: "背景", type: "segment", options: ["米白纸面", "深色标本卡"] },
+          { key: "title", label: "海报标题", type: "text", placeholder: "例如：会飞的宝石" },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["3:4", "1:1", "4:3"] }
+        ],
+        defaults: { subject: "蜂鸟悬停", styleNote: "手绘博物志", labels: true, funFact: true, latinName: true, accent: "emerald", bgMode: "米白纸面", title: "会飞的宝石", ratio: "3:4" },
+        presets: [
+          { name: "蜂鸟志", icon: "🐦", patch: { subject: "蜂鸟悬停", styleNote: "手绘博物志", accent: "emerald", title: "会飞的宝石" } },
+          { name: "深海关灯人", icon: "🐠", patch: { subject: "深海发光鱼", styleNote: "精确插画", accent: "blue", bgMode: "深色标本卡", title: "自带光源" } },
+          { name: "蜕变四幕", icon: "🦋", patch: { subject: "蝴蝶蜕变", styleNote: "手绘博物志", accent: "amber", title: "完整的重生" } },
+          { name: "千年年轮", icon: "🌳", patch: { subject: "红杉年轮", styleNote: "摄影特写", accent: "rose", title: "时间的圆", ratio: "1:1" } },
+          { name: "极光解密", icon: "🌌", patch: { subject: "极光成因", styleNote: "精确插画", accent: "violet", bgMode: "深色标本卡", title: "天空的电路", ratio: "4:3" } }
+        ],
+        synopsis: function (v) { return (v.title || v.subject) + " · " + v.subject; },
+        compose: function (v) {
+          var SUB = {
+            "蜂鸟悬停": { en: "a hovering hummingbird", la: "Trochilidae" },
+            "深海发光鱼": { en: "a bioluminescent deep-sea fish", la: "Melanocetus johnsonii" },
+            "蝴蝶蜕变": { en: "butterfly metamorphosis stages", la: "Lepidoptera" },
+            "红杉年轮": { en: "redwood tree rings close-up", la: "Sequoiadendron giganteum" },
+            "蜂巢结构": { en: "honeycomb hexagon structure", la: "Apis mellifera" },
+            "极光成因": { en: "aurora formation diagram", la: "Aurora borealis" }
+          }[v.subject] || { en: "a nature subject", la: "Naturalis" };
+          var ST_EN = { "手绘博物志": "vintage naturalist hand-drawn illustration", "精确插画": "precise scientific illustration", "摄影特写": "macro photography" };
+          var en = "Nature science education poster: " + SUB.en + " as the clear single hero subject, " + (ST_EN[v.styleNote] || "naturalist illustration")
+            + (v.bgMode === "深色标本卡" ? " on a dark specimen card" : " on warm off-white paper")
+            + ", soft shadows and generous whitespace" + (v.labels ? ", thin annotation arrows with short labels" : "")
+            + (v.latinName ? ", italic Latin name \"" + SUB.la + "\"" : "")
+            + (v.funFact ? ", a small did-you-know fact box" : "")
+            + ", " + v.accent + " accent, " + v.ratio + " format. Title reads \"" + (v.title || v.subject) + "\" in Simplified Chinese; every label short and legible.";
+          var zh = "自然科普海报：" + v.subject + "作为唯一清晰主体，" + v.styleNote + "风格，" + (v.bgMode === "深色标本卡" ? "深色标本卡背景" : "米白纸面背景") + "，柔和阴影与充足留白"
+            + (v.labels ? "，细箭头标注 + 短标签" : "")
+            + (v.latinName ? "，斜体拉丁学名「" + SUB.la + "」" : "")
+            + (v.funFact ? "，小型冷知识框" : "")
+            + "，" + v.accent + "强调色，" + v.ratio + " 画幅。标题「" + (v.title || v.subject) + "」，所有标签短而清晰。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["3:4"];
+          var ac = ACCENTS[v.accent];
+          var dark = v.bgMode === "深色标本卡";
+          var P = dark ? { bg: "#101823", card: "rgba(255,255,255,.05)", text: "#e7edf4", sub: "#8fa0b3", line: "rgba(143,160,179,.28)" } : { bg: "#f7f3ea", card: "#fffdf7", text: "#2c2a24", sub: "#8b8577", line: "#e0d9c8" };
+          var ICONS = { "蜂鸟悬停": "🐦", "深海发光鱼": "🐠", "蝴蝶蜕变": "🦋", "红杉年轮": "🌳", "蜂巢结构": "🍯", "极光成因": "🌌" };
+          var LA = { "蜂鸟悬停": "Trochilidae", "深海发光鱼": "M. johnsonii", "蝴蝶蜕变": "Lepidoptera", "红杉年轮": "S. giganteum", "蜂巢结构": "A. mellifera", "极光成因": "A. borealis" };
+          var inner = stBx({ height: "100%", background: P.bg, display: "flex", flexDirection: "column", padding: 14, gap: 8 }, [
+            stBx({ display: "flex", justifyContent: "space-between", alignItems: "baseline" }, [
+              stTxt(v.title || v.subject, "13px", P.text, 800),
+              stTxt("NATURE SCIENCE", "5.5px", P.sub, 700, { letterSpacing: ".2em" })
+            ]),
+            stBx({ flex: 1, borderRadius: 8, background: P.card, border: "1px solid " + P.line, position: "relative", display: "flex", alignItems: "center", justifyContent: "center" }, [
+              stTxt(ICONS[v.subject] || "🌿", "52px"),
+              v.labels ? [0, 1].map(function (i) {
+                return stBx({ position: "absolute", left: i ? null : 10, right: i ? 10 : null, top: 20 + i * 46, display: "flex", alignItems: "center", gap: 3 }, [
+                  stBx({ width: 14, height: 1, background: ac }),
+                  stTxt(i ? "翅 60 次/秒" : "倒飞能力", "6px", P.text, 600)
+                ], "lb" + i);
+              }) : null,
+              v.latinName ? stTxt(LA[v.subject] || "", "7.5px", P.sub, 500, { position: "absolute", bottom: 8, fontStyle: "italic" }) : null
+            ]),
+            v.funFact ? stBx({ borderRadius: 7, border: "1px dashed " + ac, padding: "5px 8px", display: "flex", gap: 5, alignItems: "center" }, [
+              stTxt("💡", "10px"),
+              stTxt("冷知识：蜂鸟的心率可超过 1200 次/分钟。", "6.5px", P.text, 500, { lineHeight: 1.6 })
+            ]) : null,
+            stBx({ display: "flex", justifyContent: "space-between" }, [stTxt("图 1 · " + v.subject, "6px", P.sub), stTxt(v.ratio, "6px", P.sub)])
+          ]);
+          return stCanvas(d[0], d[1], P.bg, [inner], 8);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
