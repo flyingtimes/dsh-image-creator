@@ -1359,6 +1359,83 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 商品商业视觉 product-commerce-visual ──
+      "product-commerce-visual": {
+        controls: [
+          { key: "product", label: "商品类目", type: "select", options: ["护肤精华", "运动鞋", "咖啡豆", "无线耳机", "香薰蜡烛", "腕表"] },
+          { key: "scene", label: "场景布景", type: "segment", options: ["纯色棚拍", "生活场景", "材质台面", "悬浮特效"] },
+          { key: "material", label: "材质焦点", type: "segment", options: ["玻璃通透", "金属高光", "织物质感", "哑光陶瓷"] },
+          { key: "light", label: "光线", type: "segment", options: ["柔光窗光", "硬光束", "轮廓逆光"] },
+          { key: "selling", label: "卖点标签数", type: "range", min: 2, max: 5, step: 1, ticks: ["2", "3", "4", "5"] },
+          { key: "badge", label: "促销角标", type: "switch" },
+          { key: "priceTag", label: "价格展示", type: "switch" },
+          { key: "accent", label: "品牌强调色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["1:1", "4:3", "3:4"] }
+        ],
+        defaults: { product: "护肤精华", scene: "材质台面", material: "玻璃通透", light: "柔光窗光", selling: 3, badge: true, priceTag: true, accent: "emerald", ratio: "1:1" },
+        presets: [
+          { name: "精华实验室", icon: "🧪", patch: { product: "护肤精华", scene: "材质台面", material: "玻璃通透", light: "柔光窗光", accent: "emerald", selling: 3 } },
+          { name: "街头球鞋", icon: "👟", patch: { product: "运动鞋", scene: "生活场景", material: "织物质感", light: "硬光束", accent: "amber", selling: 4, ratio: "4:3" } },
+          { name: "咖啡晨光", icon: "☕", patch: { product: "咖啡豆", scene: "生活场景", material: "哑光陶瓷", light: "柔光窗光", accent: "rose", selling: 2 } },
+          { name: "耳机悬浮", icon: "🎧", patch: { product: "无线耳机", scene: "悬浮特效", material: "金属高光", light: "轮廓逆光", accent: "blue", selling: 3 } },
+          { name: "腕表橱窗", icon: "⌚", patch: { product: "腕表", scene: "纯色棚拍", material: "金属高光", light: "轮廓逆光", accent: "violet", selling: 5, ratio: "3:4" } }
+        ],
+        synopsis: function (v) { return v.product + " · " + v.scene; },
+        compose: function (v) {
+          var PR_EN = { "护肤精华": "a skincare serum bottle", "运动鞋": "a sneaker", "咖啡豆": "a coffee bean bag with beans", "无线耳机": "wireless earbuds with case", "香薰蜡烛": "a scented candle", "腕表": "a wristwatch" };
+          var SC_EN = { "纯色棚拍": "a clean seamless studio backdrop", "生活场景": "an authentic lifestyle scene", "材质台面": "a styled material surface (stone/wood/marble)", "悬浮特效": "a floating levitation effect" };
+          var MA_EN = { "玻璃通透": "crisp glass transparency and refraction", "金属高光": "polished metal highlights", "织物质感": "rich fabric texture", "哑光陶瓷": "matte ceramic finish" };
+          var LI_EN = { "柔光窗光": "soft window light", "硬光束": "a hard directional beam", "轮廓逆光": "rim backlight glow" };
+          var en = "Commercial product visual of " + (PR_EN[v.product] || "a product") + " on " + (SC_EN[v.scene] || "a studio set")
+            + ", hero product clearly separated from props, " + (MA_EN[v.material] || "material focus") + ", " + (LI_EN[v.light] || "soft light")
+            + ", " + v.accent + " brand accent. " + v.selling + " short selling-point labels around the product"
+            + (v.badge ? ", a corner promo badge" : "") + (v.priceTag ? ", a clean price tag" : "")
+            + ", e-commerce ready composition with copy space, commercial retouch quality, " + v.ratio + " format. Labels in Simplified Chinese.";
+          var zh = "商品商业视觉图：" + v.product + "，" + v.scene + "布景，主商品与道具明确分离，" + v.material + "材质焦点，" + v.light + "，" + v.accent + "品牌强调色。"
+            + v.selling + " 条环绕商品的短卖点标签"
+            + (v.badge ? "，角落促销角标" : "") + (v.priceTag ? "，清晰价格签" : "")
+            + "，电商可用构图并预留文案空间，商业修图级质感，" + v.ratio + " 画幅，标签为简体中文。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["1:1"];
+          var ac = ACCENTS[v.accent];
+          var P = stPal(false);
+          var ICON = { "护肤精华": "🧴", "运动鞋": "👟", "咖啡豆": "☕", "无线耳机": "🎧", "香薰蜡烛": "🕯️", "腕表": "⌚" }[v.product] || "📦";
+          var SELLS = ["72h 保湿", "0 酒精", "敏感肌适用", "皮肤科测试", "买 2 送 1"].slice(0, v.selling);
+          var bgStyle = v.scene === "纯色棚拍" ? ac + "14"
+            : v.scene === "生活场景" ? "linear-gradient(135deg,#f2ede6,#e7e0d4)"
+            : v.scene === "材质台面" ? "repeating-linear-gradient(90deg,#ece9e4 0 14px,#e4e0d9 14px 16px)"
+            : "radial-gradient(70% 60% at 50% 38%," + ac + "30,transparent 65%),#f4f6f9";
+          var heroShadow = v.scene === "悬浮特效" ? "0 22px 26px rgba(15,23,42,.28)" : "0 10px 18px rgba(15,23,42,.18)";
+          var glow = v.light === "轮廓逆光" ? "0 0 0 3px " + ac + "55, 0 22px 26px rgba(15,23,42,.22)" : heroShadow;
+          var inner = stBx({ position: "relative", height: "100%", background: bgStyle, overflow: "hidden" }, [
+            v.badge ? stBx({ position: "absolute", right: 0, top: 12, background: ac, color: "#fff", fontSize: "7px", fontWeight: 800, padding: "4px 10px", borderBottomLeftRadius: 8, borderTopLeftRadius: 8 }, ["新品首发"]) : null,
+            stBx({ position: "absolute", left: "50%", top: "42%", transform: "translate(-50%,-50%)", fontSize: "56px", filter: "drop-shadow(" + glow + ")", transition: "all .25s" }, [ICON]),
+            SELLS.map(function (s, i) {
+              var ang = -70 + i * (140 / Math.max(1, SELLS.length - 1));
+              var r = 105;
+              var x = 50 + (r * Math.cos(ang * Math.PI / 180)) / (d[0] / 100);
+              var y = 42 + (r * Math.sin(ang * Math.PI / 180)) / (d[1] / 100);
+              return stBx({ position: "absolute", left: x + "%", top: y + "%", transform: "translate(-50%,-50%)", background: "#ffffffee", border: "1px solid " + P.line, borderRadius: 999, padding: "3px 8px", fontSize: "6.5px", color: P.text, fontWeight: 600, whiteSpace: "nowrap", boxShadow: "0 2px 8px rgba(15,23,42,.08)" }, [s], "sp" + i);
+            }),
+            v.priceTag ? stBx({ position: "absolute", left: 12, bottom: 12, display: "flex", alignItems: "baseline", gap: 5, background: "#ffffffee", borderRadius: 8, padding: "5px 9px", border: "1px solid " + P.line }, [
+              stTxt("¥", "8px", ac, 800),
+              stTxt("299", "13px", P.text, 800),
+              stTxt("¥399", "7px", P.sub, 500, { textDecoration: "line-through" })
+            ]) : null,
+            stBx({ position: "absolute", right: 12, bottom: 12 }, [stTxt(v.scene + " · " + v.light, "6px", P.sub)])
+          ]);
+          return stCanvas(d[0], d[1], bgStyle, [inner], 10);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
