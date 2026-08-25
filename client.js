@@ -1626,6 +1626,91 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 品牌触点视觉板 brand-touchpoint-board ──
+      "brand-touchpoint-board": {
+        controls: [
+          { key: "brandName", label: "品牌名", type: "text", placeholder: "例如：LUMEN 灯具" },
+          { key: "grid", label: "面板排列", type: "segment", options: ["2×2 网格", "2×3 网格", "瀑布流"] },
+          { key: "style", label: "视觉风格", type: "segment", options: ["摄影实拍", "三维渲染", "平面样机"] },
+          { key: "paletteMode", label: "配色逻辑", type: "segment", options: ["单色贯穿", "双色交替", "场景渐变"] },
+          { key: "accent", label: "贯穿主色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "labels", label: "触点标签", type: "switch" },
+          { key: "unifyNote", label: "规范注释", type: "switch" },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["16:9", "4:3", "1:1"] }
+        ],
+        defaults: { brandName: "LUMEN", grid: "2×3 网格", style: "摄影实拍", paletteMode: "单色贯穿", accent: "amber", labels: true, unifyNote: true, ratio: "16:9" },
+        presets: [
+          { name: "灯具矩阵", icon: "💡", patch: { brandName: "LUMEN", grid: "2×3 网格", style: "摄影实拍", paletteMode: "单色贯穿", accent: "amber" } },
+          { name: "香氛空间", icon: "🕯️", patch: { brandName: "NOIR", grid: "2×2 网格", style: "三维渲染", paletteMode: "场景渐变", accent: "violet" } },
+          { name: "户外快闪", icon: "🏕️", patch: { brandName: "WILD", grid: "瀑布流", style: "摄影实拍", paletteMode: "双色交替", accent: "emerald", ratio: "4:3" } },
+          { name: "极简平面", icon: "◽", patch: { brandName: "OKTA", grid: "2×2 网格", style: "平面样机", paletteMode: "单色贯穿", accent: "blue", unifyNote: false } },
+          { name: "咖啡全套", icon: "☕", patch: { brandName: "BEAN", grid: "2×3 网格", style: "摄影实拍", paletteMode: "双色交替", accent: "rose" } }
+        ],
+        synopsis: function (v) { return (v.brandName || "BRAND") + " · " + v.grid; },
+        compose: function (v) {
+          var G_EN = { "2×2 网格": "a clean 2x2 grid of four equal panels", "2×3 网格": "a 2x3 grid of six equal panels", "瀑布流": "a masonry waterfall layout" };
+          var S_EN = { "摄影实拍": "photorealistic photography mockups", "三维渲染": "Cinema-4D-style 3D renders", "平面样机": "flat vector mockups" };
+          var PA_EN = { "单色贯穿": "one color carried through every panel", "双色交替": "two colors alternating between panels", "场景渐变": "a scene-gradient shifting across panels" };
+          var n = v.grid === "2×2 网格" ? 4 : v.grid === "2×3 网格" ? 6 : 5;
+          var en = "Brand touchpoint board for \"" + (v.brandName || "BRAND") + "\": " + (G_EN[v.grid] || "grid layout") + " showing " + n + " branded touchpoints"
+            + " (" + (S_EN[v.style] || "mockups") + ") — storefront, packaging, stationery, uniform, signage and social among them"
+            + ", " + (PA_EN[v.paletteMode] || "unified color") + " with " + v.accent + " as the through-line"
+            + (v.labels ? ", small caption label under each panel naming the touchpoint" : "")
+            + (v.unifyNote ? ", margin notes describing the shared grid/typography rules" : "")
+            + ", consistent lighting and camera logic across all panels, brand name \"" + (v.brandName || "BRAND") + "\" spelled exactly, " + v.ratio + " board.";
+          var zh = "品牌触点视觉板：「" + (v.brandName || "BRAND") + "」，" + v.grid + "排列，" + n + " 个品牌触点（" + v.style + "）——门头、包装、文具、工服、标识与社媒等，"
+            + v.paletteMode + "、" + v.accent + "贯穿主色"
+            + (v.labels ? "，每格下方触点小标签" : "")
+            + (v.unifyNote ? "，边注说明共享网格与字体规范" : "")
+            + "，所有面板光照与镜头逻辑一致，品牌名严格拼写为「" + (v.brandName || "BRAND") + "」，" + v.ratio + " 展板。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["16:9"];
+          var ac = ACCENTS[v.accent];
+          var P = stPal(false);
+          var cols = v.grid === "2×2 网格" ? 2 : 3;
+          var rows = v.grid === "2×2 网格" ? 2 : 2;
+          var TPS = [["🏪", "门头"], ["📦", "包装"], ["✉️", "文具"], ["👕", "工服"], ["🪧", "标识"], ["📱", "社媒"]];
+          var cells = [];
+          var count = cols * rows;
+          for (var i = 0; i < count; i++) cells.push(i);
+          var cellBg = function (i) {
+            if (v.paletteMode === "单色贯穿") return "linear-gradient(135deg," + ac + "22,#ffffff)";
+            if (v.paletteMode === "双色交替") return i % 2 === 0 ? "linear-gradient(135deg," + ac + "30,#ffffff)" : "linear-gradient(135deg,#ffffff," + ac + "18)";
+            var a1 = (i / Math.max(1, count - 1)) * 100;
+            return "linear-gradient(135deg," + ac + "44 " + a1 + "%,#ffffff)";
+          };
+          var styleFx = v.style === "三维渲染" ? { boxShadow: "inset 0 -14px 20px rgba(15,23,42,.12)" } : v.style === "平面样机" ? { boxShadow: "none" } : { boxShadow: "0 4px 10px rgba(15,23,42,.10)" };
+          var grid = stBx({ flex: 1, display: "grid", gridTemplateColumns: "repeat(" + cols + ",1fr)", gridTemplateRows: "repeat(" + rows + ",1fr)", gap: 7, padding: "2px 0" }, cells.map(function (i) {
+            var tp = TPS[i % TPS.length];
+            return stBx(Object.assign({ borderRadius: 8, border: "1px solid " + P.line, background: cellBg(i), display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5, overflow: "hidden", position: "relative" }, styleFx), [
+              stTxt(tp[0], "19px"),
+              v.labels ? stTxt(tp[1], "6.5px", P.text, 700) : null,
+              stTxt(v.brandName || "BRAND", "6px", ac, 900, { letterSpacing: ".16em" })
+            ], "c" + i);
+          }));
+          var inner = stBx({ height: "100%", background: "#fbfaf8", display: "flex", flexDirection: "column", padding: 12, gap: 6 }, [
+            stBx({ display: "flex", justifyContent: "space-between", alignItems: "baseline" }, [
+              stTxt((v.brandName || "BRAND") + " · TOUCHPOINTS", "9px", P.text, 900, { letterSpacing: ".14em" }),
+              stTxt(v.grid + " · " + v.paletteMode, "6px", P.sub)
+            ]),
+            grid,
+            v.unifyNote ? stBx({ display: "flex", gap: 8, borderTop: "1px dashed " + P.line, paddingTop: 5 }, [
+              stTxt("规范：", "6px", ac, 800),
+              stTxt("统一网格 8pt · 字体 Fei/Inter · 圆角 8 · 留白 ≥ 12", "6px", P.sub)
+            ]) : null
+          ]);
+          return stCanvas(d[0], d[1], "#fbfaf8", [inner], 10);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
