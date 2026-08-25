@@ -799,6 +799,7 @@ window.__ModuleLoader__.load({
     }
 
     // ───────────────────────── template studio ─────────────────────────
+
     // Configurable prompt playground for industrial templates. Starts with the
     // UI-screenshot template: left = shadcn-style form + presets, right = a
     // live pure-CSS device mock + the composed bilingual prompt.
@@ -860,6 +861,127 @@ window.__ModuleLoader__.load({
         + "。真实感屏幕渲染、清晰可读的排版、像素级对齐、现代扁平设计、生产级界面质感。";
       return { en: en, zh: zh };
     }
+
+    // ── shared studio preview helpers (used by all template schemas) ──
+    var RATIO_DIMS = { "9:16": [224, 400], "3:4": [294, 392], "1:1": [330, 330], "4:3": [392, 294], "16:9": [428, 241], "3:2": [420, 280] };
+    function stPal(dark) {
+      return dark
+        ? { bg: "#0d1424", card: "rgba(255,255,255,.06)", text: "#e6edf7", sub: "#8b97ad", line: "rgba(148,163,184,.18)" }
+        : { bg: "#f6f8fb", card: "#ffffff", text: "#101828", sub: "#66738c", line: "#e5e9f1" };
+    }
+    function stBx(style, children) { return jsx.jsxs("div", { style: style, children: children || [] }); }
+    function stBar(w, h, c, o) { return jsx.jsx("i", { style: { width: w, height: h, background: c, opacity: o == null ? 1 : o, borderRadius: 2, display: "block" } }); }
+    function stTxt(s, size, c, weight, extra) { return jsx.jsx("span", { style: Object.assign({ fontSize: size, color: c, fontWeight: weight || 500, lineHeight: 1.35 }, extra || {}), children: s }); }
+    function stChip(s, ac, filled) {
+      return jsx.jsx("span", { style: { fontSize: "6.5px", padding: "2px 7px", borderRadius: 999, color: filled ? "#fff" : ac, background: filled ? ac : "transparent", border: "1px solid " + ac, whiteSpace: "nowrap" }, children: s });
+    }
+    function stCanvas(w, h, bg, children, radius) {
+      return jsx.jsx("div", { className: "igc-mframe", style: { width: w, height: h, "--mb": bg, borderRadius: radius == null ? 14 : radius }, children: children });
+    }
+    var STUDIO_AC = ["blue", "violet", "emerald", "rose", "amber"];
+    // ── studio template registry: one Object.assign block per template ──
+    // MARKER-STUDIO-REGISTRY
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 信息图引擎 infographic-engine ──
+      "infographic-engine": {
+        controls: [
+          { key: "topic", label: "信息主题", type: "select", options: ["用户增长", "气候变化", "健康饮食", "城市交通", "AI 趋势"] },
+          { key: "modules", label: "模块数量", type: "range", min: 3, max: 6, step: 1, ticks: ["3", "4", "5", "6"] },
+          { key: "flow", label: "信息流结构", type: "segment", options: ["线性流程", "环形循环", "对比分叉"] },
+          { key: "palette", label: "配色策略", type: "segment", options: ["单色系", "双色对比", "多彩"] },
+          { key: "accent", label: "主强调色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "arrows", label: "箭头连接", type: "switch" },
+          { key: "icons", label: "图标点缀", type: "switch" },
+          { key: "statHighlight", label: "数据高亮", type: "switch" },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["4:3", "16:9", "1:1"] }
+        ],
+        defaults: { topic: "用户增长", modules: 4, flow: "线性流程", palette: "双色对比", accent: "blue", arrows: true, icons: true, statHighlight: true, ratio: "4:3" },
+        presets: [
+          { name: "增长漏斗", icon: "📈", patch: { topic: "用户增长", modules: 5, flow: "线性流程", palette: "单色系", accent: "emerald" } },
+          { name: "气候警示", icon: "🌍", patch: { topic: "气候变化", modules: 4, flow: "对比分叉", palette: "双色对比", accent: "rose", ratio: "16:9" } },
+          { name: "健康餐盘", icon: "🥗", patch: { topic: "健康饮食", modules: 3, flow: "环形循环", palette: "多彩", accent: "emerald", ratio: "1:1" } },
+          { name: "通勤对比", icon: "🚇", patch: { topic: "城市交通", modules: 4, flow: "对比分叉", palette: "双色对比", accent: "violet" } },
+          { name: "AI 趋势", icon: "🤖", patch: { topic: "AI 趋势", modules: 6, flow: "线性流程", palette: "多彩", accent: "violet", ratio: "16:9" } }
+        ],
+        synopsis: function (v) { return v.topic + " · " + v.flow + " · " + v.modules + " 模块"; },
+        compose: function (v) {
+          var TOPIC_EN = { "用户增长": "user growth", "气候变化": "climate change", "健康饮食": "healthy eating", "城市交通": "urban mobility", "AI 趋势": "AI trends" };
+          var FLOW_EN = { "线性流程": "a linear step-by-step flow", "环形循环": "a circular cycle diagram", "对比分叉": "a split comparison of two branches" };
+          var PAL_EN = { "单色系": "a monochrome palette", "双色对比": "a two-color contrast palette", "多彩": "a vibrant multi-color palette" };
+          var feats = [];
+          if (v.arrows) feats.push("connector arrows between modules");
+          if (v.icons) feats.push("flat line icons as visual anchors");
+          if (v.statHighlight) feats.push("oversized highlighted statistics per module");
+          var en = "Clean vector infographic poster about " + (TOPIC_EN[v.topic] || v.topic) + ", " + v.modules + " numbered information modules arranged as " + (FLOW_EN[v.flow] || "a linear flow")
+            + ", " + (PAL_EN[v.palette] || "a monochrome palette") + " with " + v.accent + " accent. "
+            + (feats.length ? "Include " + feats.join(", ") + ". " : "")
+            + "Short punchy labels (under 8 characters each), generous whitespace, flat modern business-infographic style, subtle grid alignment, print-ready " + v.ratio + " canvas. All on-screen text in Simplified Chinese.";
+          var zh = "一张干净的矢量信息图：「" + v.topic + "」主题，" + v.modules + " 个编号信息模块，" + v.flow + "结构，" + v.palette + "配色、" + v.accent + "主强调色。"
+            + (v.arrows || v.icons || v.statHighlight ? "包含" + (v.arrows ? "模块间箭头连接、" : "") + (v.icons ? "扁平线性图标、" : "") + (v.statHighlight ? "每模块大号高亮数据。" : "") : "")
+            + "短标签（每条不超过 8 字）、大量留白、扁平现代商务信息图风格、" + v.ratio + " 画幅。画面文字为简体中文。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["4:3"];
+          var P = stPal(false);
+          var ac = ACCENTS[v.accent];
+          var items = [];
+          for (var i = 0; i < v.modules; i++) items.push(i);
+          var modColor = function (i) {
+            if (v.palette === "单色系") return ac;
+            if (v.palette === "双色对比") return i % 2 === 0 ? ac : "#94a3b8";
+            return ACCENTS[STUDIO_AC[i % STUDIO_AC.length]];
+          };
+          var head = stBx({ display: "flex", alignItems: "baseline", gap: 6, padding: "9px 12px 5px" }, [
+            stTxt(v.topic, "12px", P.text, 800),
+            stTxt("INFOGRAPHIC", "6px", P.sub, 700, { letterSpacing: ".14em" })
+          ]);
+          var content = null;
+          if (v.flow === "环形循环") {
+            var cx = d[0] / 2, cy = (d[1] - 40) / 2 + 34, r = Math.min(d[0], d[1] - 40) / 2 - 26;
+            var ring = items.map(function (i) {
+              var ang = -Math.PI / 2 + (i * 2 * Math.PI) / v.modules;
+              return stBx({ position: "absolute", left: cx + r * Math.cos(ang) - 24, top: cy + r * Math.sin(ang) - 12, width: 48, textAlign: "center" }, [
+                v.icons ? jsx.jsx("i", { style: { width: 11, height: 11, borderRadius: 3, background: modColor(i), display: "inline-block", marginBottom: 2 } }) : null,
+                stTxt("0" + (i + 1), "6px", modColor(i), 800),
+                v.statHighlight ? stTxt("+" + (38 - i * 6) + "%", "8px", P.text, 800) : null
+              ]);
+            });
+            content = stBx({ position: "relative", height: d[1] - 46 }, ring.concat([
+              stBx({ position: "absolute", left: cx - 20, top: cy - 20, width: 40, height: 40, borderRadius: "50%", border: "2px solid " + ac, display: "flex", alignItems: "center", justifyContent: "center" }, [stTxt(v.topic.slice(0, 2), "10px", ac, 800)])
+            ]));
+          } else if (v.flow === "对比分叉") {
+            var col = function (side) {
+              return stBx({ flex: 1, display: "flex", flexDirection: "column", gap: 5, alignItems: "center", paddingTop: 8 }, items.filter(function (i) { return i % 2 === side; }).map(function (i) {
+                return stBx({ width: "88%", borderRadius: 7, border: "1px solid " + P.line, background: P.card, padding: "5px 7px", display: "flex", gap: 5, alignItems: "center" }, [
+                  v.icons ? jsx.jsx("i", { style: { width: 10, height: 10, borderRadius: 3, background: modColor(i), flex: "none" } }) : null,
+                  stBx({ flex: 1 }, [stBar("100%", 3, P.line), stBx({ height: 3 }), stBar("60%", 3, P.line)]),
+                  v.statHighlight ? stTxt((side ? "-" : "+") + (26 - i * 4) + "%", "8px", modColor(i), 800) : null
+                ]);
+              }));
+            };
+            content = stBx({ display: "flex", gap: 7, padding: "2px 12px 8px", height: d[1] - 46 }, [col(0), col(1)]);
+          } else {
+            content = stBx({ padding: "4px 14px 8px", display: "flex", flexDirection: "column", alignItems: "center" }, items.map(function (i) {
+              return stBx({ width: "100%" }, [
+                stBx({ display: "flex", alignItems: "center", gap: 7, padding: "3px 0" }, [
+                  stBx({ width: 17, height: 17, borderRadius: "50%", background: modColor(i), color: "#fff", fontSize: "7px", fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }, ["0" + (i + 1)]),
+                  stBx({ flex: 1, display: "flex", flexDirection: "column", gap: 3 }, [stBar("88%", 4, P.text, 0.75), stBar("55%", 3, P.line)]),
+                  v.statHighlight ? stTxt("+" + (42 - i * 7) + "%", "9px", modColor(i), 800) : stBar(22, 4, P.line)
+                ]),
+                v.arrows && i < v.modules - 1 ? jsx.jsx("span", { style: { fontSize: "8px", color: P.sub, lineHeight: 1 }, children: "↓" }) : null
+              ]);
+            }));
+          }
+          return stCanvas(d[0], d[1], P.bg, [head, stBx({ borderTop: "1px solid " + P.line, margin: "0 12px" }), stBx({ flex: 1 }, [content]), stBx({ borderTop: "1px solid " + P.line, margin: "8px 12px 0", padding: "4px 0 8px", display: "flex", justifyContent: "space-between" }, [stTxt("数据来源示意", "5.5px", P.sub), stTxt(v.ratio, "5.5px", P.sub)])]);
+        }
+      }
+    });
+
 
     // live pure-CSS device mock driven by the current config values
     function MockScreen(props) {
@@ -1032,7 +1154,13 @@ window.__ModuleLoader__.load({
       }, [open, props]);
 
       if (!open || !vals) return jsx.jsx("div", { className: "igc-studio" });
-      var composed = studioCompose(vals);
+      var composed = schema.compose ? schema.compose(vals) : studioCompose(vals);
+      var preview = schema.render ? schema.render(vals) : jsx.jsx(MockScreen, { v: vals });
+      var syn = schema.synopsis ? schema.synopsis(vals) : (function () {
+        var ss = [];
+        (schema.controls || []).forEach(function (c) { if (ss.length < 2 && typeof vals[c.key] === "string" && vals[c.key]) ss.push(vals[c.key]); });
+        return ss.join(" · ");
+      })();
       var set = function (k, nv) { setVals(function (prev) { var n = Object.assign({}, prev); n[k] = nv; return n; }); setPresetName(""); };
       var applyPreset = function (p) { setVals(function (prev) { return Object.assign({}, prev, p.patch); }); setPresetName(p.name); setCopied(false); };
       var copyPrompt = function () {
@@ -1043,7 +1171,7 @@ window.__ModuleLoader__.load({
         });
       };
       var launchTry = function () {
-        var c = { id: "studio-" + t.id + "-" + Date.now(), title: "[" + (presetName || loc(t.title)) + "] " + vals.appType + " · " + vals.platform, prompt: composed.en, prompt_zh: composed.zh, images: [] };
+        var c = { id: "studio-" + t.id + "-" + Date.now(), title: "[" + (presetName || loc(t.title)) + "] " + syn, prompt: composed.en, prompt_zh: composed.zh, images: [] };
         props.onLaunch(c);
       };
 
@@ -1074,9 +1202,10 @@ window.__ModuleLoader__.load({
                     : ctl.type === "color" ? jsx.jsx("div", { className: "igc-swrow", children: ctl.options.map(function (o) {
                         return jsx.jsx("button", { type: "button", key: o.v, className: "igc-swatch", "data-on": vals[ctl.key] === o.v ? "1" : undefined, style: { background: o.c }, title: o.n, "aria-label": o.n, onClick: function () { set(ctl.key, o.v); } });
                       }) })
+                    : ctl.type === "text" ? jsx.jsx("input", { type: "text", className: "igc-st-select", value: vals[ctl.key], onChange: function (e) { set(ctl.key, e.target.value); }, placeholder: ctl.placeholder || "" })
                     : ctl.type === "range" ? jsx.jsxs("div", { children: [
                         jsx.jsx("input", { type: "range", min: ctl.min, max: ctl.max, step: ctl.step, value: vals[ctl.key], onChange: function (e) { set(ctl.key, Number(e.target.value)); } }),
-                        jsx.jsxs("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "10px", color: "#5f6f8a" }, children: ctl.ticks.map(function (tk) { return jsx.jsx("span", { children: tk }, tk); }) })
+                        jsx.jsxs("div", { style: { display: "flex", justifyContent: "space-between", fontSize: "10px", color: "#5f6f8a" }, children: ctl.ticks ? ctl.ticks.map(function (tk) { return jsx.jsx("span", { children: tk }, tk); }) : [jsx.jsx("span", { key: "v", children: "当前：" + vals[ctl.key] })] })
                       ] })
                     : jsx.jsxs("label", { className: "igc-swrow", style: { cursor: "pointer" }, children: [
                         jsx.jsx("span", { className: "igc-switch", "data-on": vals[ctl.key] ? "1" : undefined, style: { "--igc-sw": ACCENTS[vals.accent] || "#3b82f6" }, onClick: function (e) { e.preventDefault(); set(ctl.key, !vals[ctl.key]); } }),
@@ -1088,7 +1217,7 @@ window.__ModuleLoader__.load({
             ] }),
             jsx.jsxs("div", { className: "igc-st-right", children: [
               jsx.jsx("div", { className: "igc-st-label", children: "🖥 实时预览（结构示意）" }),
-              jsx.jsx("div", { className: "igc-mockwrap", children: jsx.jsx(MockScreen, { v: vals }) }),
+              jsx.jsx("div", { className: "igc-mockwrap", children: preview }),
               jsx.jsxs("div", { className: "igc-st-label", style: { marginTop: 2 }, children: [
                 "📝 生成提示词",
                 jsx.jsx("span", { style: { flex: 1 } }),
