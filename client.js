@@ -1711,6 +1711,112 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 建筑与空间 architecture-space ──
+      "architecture-space": {
+        controls: [
+          { key: "space", label: "空间类型", type: "select", options: ["悬崖住宅", "美术馆", "图书馆", "滨水咖啡馆", "庭院茶室", "垂直中庭"] },
+          { key: "view", label: "视角", type: "segment", options: ["广角室内", "室外全景", "鸟瞰轴测", "细节特写"] },
+          { key: "material1", label: "主材质", type: "select", options: ["清水混凝土", "暖色木饰面", "黑钢框架", "夯土墙", "玻璃幕墙"] },
+          { key: "material2", label: "辅材质", type: "select", options: ["米色石材", "金属网", "竹格栅", "水磨石", "木质百叶"] },
+          { key: "lightMode", label: "光线时刻", type: "segment", options: ["晨光侧照", "正午强光", "黄昏暖光", "夜景灯光"] },
+          { key: "people", label: "人物比例参考", type: "switch" },
+          { key: "scaleNote", label: "尺度标注", type: "switch" },
+          { key: "accent", label: "强调色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["16:9", "3:2", "4:3"] }
+        ],
+        defaults: { space: "悬崖住宅", view: "广角室内", material1: "清水混凝土", material2: "米色石材", lightMode: "黄昏暖光", people: true, scaleNote: false, accent: "amber", ratio: "16:9" },
+        presets: [
+          { name: "悬崖之家", icon: "🏔️", patch: { space: "悬崖住宅", view: "广角室内", material1: "清水混凝土", material2: "米色石材", lightMode: "黄昏暖光", accent: "amber" } },
+          { name: "白盒美术馆", icon: "🏛️", patch: { space: "美术馆", view: "室外全景", material1: "清水混凝土", material2: "玻璃幕墙", lightMode: "正午强光", accent: "blue", scaleNote: true } },
+          { name: "书之峡谷", icon: "📚", patch: { space: "图书馆", view: "鸟瞰轴测", material1: "暖色木饰面", material2: "竹格栅", lightMode: "晨光侧照", accent: "emerald" } },
+          { name: "滨水咖啡", icon: "🌊", patch: { space: "滨水咖啡馆", view: "广角室内", material1: "黑钢框架", material2: "木质百叶", lightMode: "黄昏暖光", accent: "rose", people: true } },
+          { name: "庭院茶室", icon: "🍵", patch: { space: "庭院茶室", view: "细节特写", material1: "夯土墙", material2: "水磨石", lightMode: "晨光侧照", accent: "violet" } }
+        ],
+        synopsis: function (v) { return v.space + " · " + v.view; },
+        compose: function (v) {
+          var SP_EN = { "悬崖住宅": "a cliffside residence", "美术馆": "an art museum", "图书馆": "a library hall", "滨水咖啡馆": "a waterfront cafe", "庭院茶室": "a courtyard tea house", "垂直中庭": "a vertical atrium" };
+          var VI_EN = { "广角室内": "wide-angle interior view", "室外全景": "exterior establishing panorama", "鸟瞰轴测": "bird's-eye axonometric", "细节特写": "close-up detail shot" };
+          var M1_EN = { "清水混凝土": "board-formed concrete", "暖色木饰面": "warm wood paneling", "黑钢框架": "black steel frame", "夯土墙": "rammed-earth walls", "玻璃幕墙": "glass curtain wall" };
+          var M2_EN = { "米色石材": "beige stonework", "金属网": "metal mesh", "竹格栅": "bamboo louvers", "水磨石": "terrazzo", "木质百叶": "timber shutters" };
+          var LI_EN = { "晨光侧照": "morning side light", "正午强光": "harsh noon sun", "黄昏暖光": "golden dusk glow", "夜景灯光": "night architectural lighting" };
+          var en = "Architectural visualization of " + (SP_EN[v.space] || "a space") + ", " + (VI_EN[v.view] || "interior view")
+            + ", primary material " + (M1_EN[v.material1] || v.material1) + " paired with " + (M2_EN[v.material2] || v.material2)
+            + ", " + (LI_EN[v.lightMode] || "natural light") + ", " + v.accent + " accent detail"
+            + (v.people ? ", one or two human figures for scale" : "")
+            + (v.scaleNote ? ", thin dimension/scale annotations" : "")
+            + ", physically accurate lighting and reflections, ultra-sharp linework where structure meets material, professional archviz quality, " + v.ratio + " format.";
+          var zh = "建筑空间可视化：" + v.space + "，" + v.view + "，主材质" + v.material1 + "搭配" + v.material2
+            + "，" + v.lightMode + "，" + v.accent + "点缀细节"
+            + (v.people ? "，一两个人物作比例参考" : "")
+            + (v.scaleNote ? "，细线尺度标注" : "")
+            + "，物理准确的光照与反射、结构与材质交界处锐利清晰、专业建筑表现级质量，" + v.ratio + " 画幅。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["16:9"];
+          var ac = ACCENTS[v.accent];
+          var M1 = { "清水混凝土": "#b8b4ac", "暖色木饰面": "#c99a6b", "黑钢框架": "#3a3f46", "夯土墙": "#c4a484", "玻璃幕墙": "#a8c4d4" }[v.material1] || "#b8b4ac";
+          var M2 = { "米色石材": "#e6ded0", "金属网": "#9aa4ae", "竹格栅": "#d4b483", "水磨石": "#d8d4cc", "木质百叶": "#c9a06b" }[v.material2] || "#e6ded0";
+          var skies = {
+            "晨光侧照": "linear-gradient(180deg,#cfe0ec 0%,#f2e5cf 100%)",
+            "正午强光": "linear-gradient(180deg,#9cc3e8 0%,#e8ecf0 100%)",
+            "黄昏暖光": "linear-gradient(180deg,#e8b27a 0%,#8a6a8e 100%)",
+            "夜景灯光": "linear-gradient(180deg,#0e1a30 0%,#1e3050 100%)"
+          };
+          var night = v.lightMode === "夜景灯光";
+          var winGlow = night ? ac + "cc" : ac + "44";
+          var isInterior = v.view === "广角室内" || v.view === "细节特写";
+          var body = null;
+          if (v.view === "鸟瞰轴测") {
+            body = stBx({ flex: 1, display: "flex", alignItems: "flex-end", justifyContent: "center", padding: "8px 14px 14px" }, [
+              stBx({ width: "86%", height: "82%", background: M1, borderRadius: "4px 4px 0 0", position: "relative", transform: "skewX(-14deg)", boxShadow: "6px 6px 0 " + M2 }, [
+                [0, 1, 2].map(function (i) {
+                  return stBx({ position: "absolute", left: 12 + i * 56, top: 10, width: 34, height: 22, background: winGlow, borderRadius: 2 }, [], "w" + i);
+                })
+              ])
+            ]);
+          } else if (isInterior) {
+            body = stBx({ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }, [
+              stBx({ height: "58%", background: skies[v.lightMode] || skies["黄昏暖光"], position: "relative", display: "flex", alignItems: "flex-end", justifyContent: "center" }, [
+                stBx({ width: 120, height: "70%", background: winGlow, borderRadius: "40% 40% 0 0 / 22% 22% 0 0", opacity: .9 }),
+                stBx({ position: "absolute", left: "8%", bottom: 0, width: 26, height: "78%", background: M2, opacity: .85, borderRadius: 2 })
+              ]),
+              stBx({ flex: 1, background: M1, display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }, [
+                stBx({ width: 70, height: 5, background: M2, borderRadius: 3 }),
+                stBx({ width: 40, height: 5, background: M2, borderRadius: 3, opacity: .7 })
+              ])
+            ]);
+          } else {
+            body = stBx({ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden" }, [
+              stBx({ height: "46%", background: skies[v.lightMode] || skies["黄昏暖光"] }),
+              stBx({ flex: 1, background: M1, display: "flex", alignItems: "center", justifyContent: "center" }, [
+                stBx({ width: "56%", height: "58%", background: winGlow, borderRadius: 3, border: v.material1 === "黑钢框架" ? "4px solid #2a2e34" : "2px solid " + M2 })
+              ]),
+              stBx({ height: 10, background: M2 })
+            ]);
+          }
+          var inner = stBx({ height: "100%", display: "flex", flexDirection: "column", position: "relative", background: night ? "#101823" : "#eef0f2" }, [
+            body,
+            v.people ? stBx({ position: "absolute", right: 22, bottom: 16, display: "flex", alignItems: "flex-end", gap: 2 }, [
+              stBx({ width: 5, height: 14, borderRadius: 3, background: "#2a3648" }),
+              stBx({ width: 3, height: 3, borderRadius: "50%", background: "#2a3648", marginBottom: -1 })
+            ]) : null,
+            v.scaleNote ? stBx({ position: "absolute", left: 14, bottom: 14, display: "flex", alignItems: "center", gap: 4 }, [
+              stBx({ width: 44, height: 1, background: "#2a3648" }),
+              stBx({ width: 1, height: 6, background: "#2a3648" }),
+              stTxt("6 m", "6px", "#2a3648", 700)
+            ]) : null
+          ]);
+          return stCanvas(d[0], d[1], night ? "#101823" : "#eef0f2", [inner], 8);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
