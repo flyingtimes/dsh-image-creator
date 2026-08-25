@@ -1127,6 +1127,76 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 概念字体海报 conceptual-typography-poster ──
+      "conceptual-typography-poster": {
+        controls: [
+          { key: "word", label: "主字（1-4 字）", type: "text", placeholder: "例如：山" },
+          { key: "fusion", label: "字义融合元素", type: "select", options: ["山峦云雾", "水流波纹", "火焰火星", "森林枝叶", "城市楼宇", "电流线路"] },
+          { key: "typeStyle", label: "字体气质", type: "segment", options: ["粗黑体", "宋体衬线", "手写书法", "几何无衬线"] },
+          { key: "fillMode", label: "字内填充", type: "segment", options: ["实景融合", "纯色", "渐变", "描边空心"] },
+          { key: "accent", label: "强调色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "bg", label: "背景", type: "segment", options: ["留白纸感", "深色聚光", "纹理拼贴"] },
+          { key: "subline", label: "小注文案", type: "text", placeholder: "例如：一字一世界" },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["1:1", "3:4", "16:9"] }
+        ],
+        defaults: { word: "山", fusion: "山峦云雾", typeStyle: "粗黑体", fillMode: "实景融合", accent: "emerald", bg: "留白纸感", subline: "一字一世界", ratio: "1:1" },
+        presets: [
+          { name: "云山一字", icon: "⛰️", patch: { word: "山", fusion: "山峦云雾", typeStyle: "手写书法", fillMode: "实景融合", bg: "留白纸感", accent: "emerald" } },
+          { name: "水书", icon: "💧", patch: { word: "水", fusion: "水流波纹", typeStyle: "宋体衬线", fillMode: "渐变", accent: "blue", bg: "深色聚光" } },
+          { name: "燃", icon: "🔥", patch: { word: "燃", fusion: "火焰火星", typeStyle: "粗黑体", fillMode: "实景融合", accent: "rose", bg: "深色聚光" } },
+          { name: "林间宋", icon: "🌲", patch: { word: "林", fusion: "森林枝叶", typeStyle: "宋体衬线", fillMode: "实景融合", bg: "留白纸感", accent: "emerald" } },
+          { name: "电城市", icon: "⚡", patch: { word: "城", fusion: "城市楼宇", typeStyle: "几何无衬线", fillMode: "描边空心", accent: "violet", bg: "纹理拼贴" } }
+        ],
+        synopsis: function (v) { return "「" + (v.word || "字") + "」· " + v.fusion; },
+        compose: function (v) {
+          var F_EN = { "山峦云雾": "mountain ridges and drifting clouds", "水流波纹": "flowing water ripples", "火焰火星": "flames and flying sparks", "森林枝叶": "forest branches and leaves", "城市楼宇": "city towers and windows", "电流线路": "electric currents and circuit lines" };
+          var T_EN = { "粗黑体": "heavy gothic sans", "宋体衬线": "Song-style serif", "手写书法": "expressive calligraphy brushwork", "几何无衬线": "geometric sans-serif" };
+          var FI_EN = { "实景融合": "filled with photographic scenery of the motif", "纯色": "solid color fill", "渐变": "smooth gradient fill", "描边空心": "hollow outline stroke" };
+          var B_EN = { "留白纸感": "generous off-white paper background", "深色聚光": "dark spotlight background", "纹理拼贴": "textured collage background" };
+          var en = "Conceptual typography poster where the giant Chinese character \"" + (v.word || "字") + "\" IS the artwork: " + (T_EN[v.typeStyle] || "gothic")
+            + ", its strokes " + (FI_EN[v.fillMode] || "filled") + " of " + (F_EN[v.fusion] || "natural elements")
+            + ", " + v.accent + " accent, on a " + (B_EN[v.bg] || "paper background")
+            + ". The character must be spelled EXACTLY \"" + (v.word || "字") + "\" and stay perfectly legible"
+            + (v.subline ? "; small caption reads \"" + v.subline + "\"" : "")
+            + ", dramatic scale contrast, museum-grade print quality, " + v.ratio + " format.";
+          var zh = "概念字体海报：巨幅汉字「" + (v.word || "字") + "」即画面主角，" + v.typeStyle + "笔画以" + v.fusion + (v.fillMode === "实景融合" ? "实景填充" : v.fillMode === "纯色" ? "纯色填充" : v.fillMode === "渐变" ? "渐变填充" : "描边空心")
+            + "，" + v.accent + "强调色，" + v.bg + "背景。字形必须准确拼写为「" + (v.word || "字") + "」且清晰可读"
+            + (v.subline ? "，小注「" + v.subline + "」" : "")
+            + "，强烈尺度对比、美术馆级印刷质感、" + v.ratio + " 画幅。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["1:1"];
+          var ac = ACCENTS[v.accent];
+          var word = (v.word || "字").slice(0, 4);
+          var size = word.length === 1 ? 84 : word.length === 2 ? 54 : word.length === 3 ? 36 : 27;
+          var font = { "粗黑体": 900, "宋体衬线": 600, "手写书法": 700, "几何无衬线": 500 }[v.typeStyle] || 700;
+          var fill = v.fillMode === "纯色" ? ac
+            : v.fillMode === "渐变" ? "linear-gradient(135deg," + ac + ",#0ea5e9)"
+            : v.fillMode === "描边空心" ? "transparent"
+            : "linear-gradient(160deg," + ac + "cc,#0f2b1d88,#85b8a0aa)";
+          var stroke = v.fillMode === "描边空心" ? { WebkitTextStroke: "2px " + ac, color: "transparent" } : {};
+          var bgStyle = v.bg === "深色聚光"
+            ? "radial-gradient(70% 60% at 50% 42%," + ac + "33,transparent 70%),#0b0f18"
+            : v.bg === "纹理拼贴"
+              ? "repeating-linear-gradient(45deg,#ece7dd 0 7px,#e3ddd1 7px 9px)"
+              : "#f4f1ea";
+          var P = v.bg === "深色聚光" ? { text: "#e9edf5", sub: "#7e8899" } : { text: "#2b2a26", sub: "#8d887c" };
+          var deco = v.bg === "纹理拼贴" ? [stBx({ position: "absolute", right: 14, top: 14, width: 30, height: 30, borderRadius: 4, background: ac + "22", border: "1px solid " + ac + "55" }), stBx({ position: "absolute", left: 16, bottom: 40, width: 44, height: 3, background: ac })] : [];
+          var inner = stBx({ position: "relative", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 }, deco.concat([
+            stBx(Object.assign({ fontSize: size + "px", fontWeight: font, background: fill, lineHeight: 1.05, padding: "2px 8px", borderRadius: 6, WebkitBackgroundClip: "text", WebkitTextFillColor: v.fillMode === "描边空心" ? undefined : "transparent", filter: "drop-shadow(0 6px 16px rgba(0,0,0,.18))" }, stroke), [word]),
+            v.subline ? stTxt(v.subline, "8px", P.sub, 600, { letterSpacing: ".5em", textIndent: ".5em" }) : null
+          ]));
+          return stCanvas(d[0], d[1], bgStyle, [inner], 8);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
