@@ -2050,6 +2050,98 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 角色设定表 character-design-sheet ──
+      "character-design-sheet": {
+        controls: [
+          { key: "role", label: "角色定位", type: "select", options: ["赛博侦探", "废土机械师", "学院剑士", "深空领航员", "街头 DJ", "古镇药师"] },
+          { key: "views", label: "视角数量", type: "range", min: 2, max: 5, step: 1, ticks: ["2", "3", "4", "5"] },
+          { key: "renderStyle", label: "渲染风格", type: "segment", options: ["赛璐璐动画", "厚涂插画", "3D 皮克斯", "线稿设定"] },
+          { key: "anchors", label: "身份锚点数", type: "range", min: 2, max: 5, step: 1, ticks: ["2", "3", "4", "5"] },
+          { key: "turnaround", label: "转身序列", type: "switch" },
+          { key: "expressions", label: "表情小图", type: "switch" },
+          { key: "props", label: "道具展示", type: "switch" },
+          { key: "accent", label: "主色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["16:9", "4:3", "3:2"] }
+        ],
+        defaults: { role: "赛博侦探", views: 3, renderStyle: "赛璐璐动画", anchors: 4, turnaround: true, expressions: true, props: true, accent: "blue", ratio: "16:9" },
+        presets: [
+          { name: "雨夜侦探", icon: "🕵️", patch: { role: "赛博侦探", renderStyle: "赛璐璐动画", accent: "blue", views: 3, anchors: 4 } },
+          { name: "废土工匠", icon: "🔧", patch: { role: "废土机械师", renderStyle: "厚涂插画", accent: "amber", views: 4, props: true } },
+          { name: "星海领航", icon: "🚀", patch: { role: "深空领航员", renderStyle: "3D 皮克斯", accent: "violet", views: 3, expressions: true } },
+          { name: "药庐传人", icon: "🌿", patch: { role: "古镇药师", renderStyle: "厚涂插画", accent: "emerald", views: 2, anchors: 3, turnaround: false } },
+          { name: "地下节拍", icon: "🎧", patch: { role: "街头 DJ", renderStyle: "3D 皮克斯", accent: "rose", views: 4, props: true, expressions: true } }
+        ],
+        synopsis: function (v) { return v.role + " · " + v.views + " 视角"; },
+        compose: function (v) {
+          var R_EN = { "赛博侦探": "cyberpunk detective", "废土机械师": "wasteland mechanic", "学院剑士": "academy swordsman", "深空领航员": "deep-space navigator", "街头 DJ": "street DJ", "古镇药师": "old-town herbalist" };
+          var ST_EN = { "赛璐璐动画": "cel-shaded anime style", "厚涂插画": "painterly impasto illustration", "3D 皮克斯": "Pixar-like 3D render", "线稿设定": "clean linework concept sheet" };
+          var en = "Character design sheet of a " + (R_EN[v.role] || "character") + " in " + (ST_EN[v.renderStyle] || "cel style")
+            + ": " + v.views + " consistent views" + (v.turnaround ? " including a front-side-back turnaround" : "") + " of the SAME character"
+            + ", " + v.anchors + " identity anchors (face, hairstyle, signature garment, accessory) repeated identically in every view"
+            + (v.expressions ? ", a row of 3 expression thumbnails" : "")
+            + (v.props ? ", key props laid out beside the character" : "")
+            + ", " + v.accent + " dominant palette, neutral sheet background with name label, consistent proportions across all views, " + v.ratio + " sheet.";
+          var zh = "角色设定表：" + v.role + "，" + v.renderStyle + "风格，" + v.views + " 个同一角色的连续视角"
+            + (v.turnaround ? "（含正面-侧面-背面转身序列）" : "")
+            + "，" + v.anchors + " 个身份锚点（脸型/发型/标志性服装/配饰）在每个视角完全一致"
+            + (v.expressions ? "，一排 3 个表情小图" : "")
+            + (v.props ? "，角色旁陈列关键道具" : "")
+            + "，" + v.accent + "主色、中性底色+名牌，各视角比例严格一致，" + v.ratio + " 展示表。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["16:9"];
+          var ac = ACCENTS[v.accent];
+          var P = stPal(false);
+          var AVATARS = ["🕵️", "🔧", "⚔️", "🚀", "🎧", "🌿"];
+          var ROLE_ICON = { "赛博侦探": "🕵️", "废土机械师": "🔧", "学院剑士": "⚔️", "深空领航员": "🚀", "街头 DJ": "🎧", "古镇药师": "🌿" };
+          var anchorRows = [["face", "脸型"], ["hair", "发型"], ["garment", "标志服装"], ["accessory", "配饰"], ["gait", "体态"]].slice(0, v.anchors);
+          var views = [];
+          for (var i = 0; i < v.views; i++) views.push(i);
+          var rot = function (i) { return v.turnaround ? (i === 0 ? "正面" : i === 1 ? "侧面" : i === 2 ? "背面" : "45°") : "视角 " + (i + 1); };
+          var lineFx = v.renderStyle === "线稿设定" ? { border: "1.5px dashed " + P.line, background: "transparent" } : { background: "linear-gradient(180deg," + ac + "18,#ffffff)" };
+          var inner = stBx({ height: "100%", background: "#f6f7f9", display: "flex", flexDirection: "column", padding: 12, gap: 8 }, [
+            stBx({ display: "flex", justifyContent: "space-between", alignItems: "baseline" }, [
+              stTxt(v.role + " · CHARACTER SHEET", "10px", P.text, 900),
+              stTxt(v.renderStyle + " · " + v.views + " views", "6px", P.sub)
+            ]),
+            stBx({ flex: 1, display: "flex", gap: 7, alignItems: "stretch" }, views.map(function (i) {
+              return stBx(Object.assign({ flex: 1, borderRadius: 9, border: "1px solid " + P.line, position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6 }, lineFx), [
+                stBx({ fontSize: "30px", transform: i === 1 ? "scaleX(-1)" : i === 2 ? "scale(-1)" : "none" }, [ROLE_ICON[v.role] || "🧑"]),
+                stTxt(rot(i), "6.5px", P.text, 700),
+                stBx({ width: "64%", height: 2.5, borderRadius: 2, background: ac, opacity: .6 })
+              ], "v" + i);
+            })),
+            v.expressions ? stBx({ display: "flex", gap: 6, alignItems: "center" }, [
+              stTxt("表情", "6px", P.sub, 700),
+              ["😐", "😤", "🤨"].map(function (e, i) {
+                return stBx({ width: 22, height: 22, borderRadius: "50%", border: "1px solid " + P.line, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "10px" }, [e], "e" + i);
+              })
+            ]) : null,
+            v.props ? stBx({ display: "flex", gap: 6, alignItems: "center" }, [
+              stTxt("道具", "6px", P.sub, 700),
+              ["🔍", "💾", "🥃"].map(function (p, i) {
+                return stBx({ width: 24, height: 18, borderRadius: 4, border: "1px solid " + P.line, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "9px" }, [p], "p" + i);
+              })
+            ]) : null,
+            stBx({ display: "flex", gap: 6, flexWrap: "wrap" }, anchorRows.map(function (a, i) {
+              return stBx({ display: "flex", gap: 4, alignItems: "center" }, [
+                stBx({ width: 7, height: 7, borderRadius: "50%", background: ac }),
+                stTxt(a[1], "6px", P.text, 600)
+              ], "a" + i);
+            })),
+            stBx({ display: "flex", justifyContent: "space-between" }, [stTxt("同一角色 · 锚点一致", "5.5px", P.sub), stTxt(v.ratio, "5.5px", P.sub)])
+          ]);
+          return stCanvas(d[0], d[1], "#f6f7f9", [inner], 8);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
