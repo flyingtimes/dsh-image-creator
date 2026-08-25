@@ -2379,6 +2379,92 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 文档与出版物 document-publishing ──
+      "document-publishing": {
+        controls: [
+          { key: "docType", label: "出版物类型", type: "select", options: ["技术白皮书", "产品手册", "学术期刊", "年报设计", "杂志内页", "说明书折页"] },
+          { key: "page", label: "页面尺寸", type: "segment", options: ["A4 竖版", "A4 横版", "16K", "方形"] },
+          { key: "columns", label: "分栏", type: "segment", options: ["单栏", "双栏", "三栏"] },
+          { key: "toc", label: "目录页", type: "switch" },
+          { key: "charts", label: "图表系统", type: "switch" },
+          { key: "tables", label: "表格", type: "switch" },
+          { key: "density", label: "排版密度", type: "range", min: 1, max: 3, step: 1, ticks: ["疏朗", "标准", "紧凑"] },
+          { key: "accent", label: "强调色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["3:4", "1:1", "4:3"] }
+        ],
+        defaults: { docType: "技术白皮书", page: "A4 竖版", columns: "双栏", toc: true, charts: true, tables: true, density: 2, accent: "blue", ratio: "3:4" },
+        presets: [
+          { name: "极客白皮书", icon: "📄", patch: { docType: "技术白皮书", page: "A4 竖版", columns: "双栏", accent: "blue", charts: true } },
+          { name: "实验室期刊", icon: "🔬", patch: { docType: "学术期刊", page: "A4 竖版", columns: "三栏", accent: "emerald", density: 3 } },
+          { name: "品牌年报", icon: "📈", patch: { docType: "年报设计", page: "A4 横版", columns: "双栏", accent: "amber", charts: true, tables: true } },
+          { name: "生活方式志", icon: "📖", patch: { docType: "杂志内页", page: "16K", columns: "单栏", accent: "rose", density: 1, toc: false } },
+          { name: "快速说明书", icon: "📋", patch: { docType: "说明书折页", page: "A4 横版", columns: "三栏", accent: "violet", density: 3, toc: false } }
+        ],
+        synopsis: function (v) { return v.docType + " · " + v.columns; },
+        compose: function (v) {
+          var D_EN = { "技术白皮书": "a technical white paper", "产品手册": "a product manual", "学术期刊": "an academic journal article", "年报设计": "an annual report", "杂志内页": "a magazine spread", "说明书折页": "an instruction leaflet" };
+          var CO_EN = { "单栏": "single-column", "双栏": "two-column", "三栏": "three-column" };
+          var DE_EN = { 1: "airy generous leading", 2: "standard editorial density", 3: "dense compact setting" };
+          var en = "Editorial document design: " + (D_EN[v.docType] || "a document") + " page layout, " + (v.page || "A4") + ", " + (CO_EN[v.columns] || "two-column") + " grid with a clear typographic hierarchy (display headline, section heads, body, captions)"
+            + (v.toc ? ", a designed table of contents" : "")
+            + (v.charts ? ", a consistent chart system (bar + line + captioned figures)" : "")
+            + (v.tables ? ", clean ruled tables with aligned numerals" : "")
+            + ", " + (DE_EN[v.density] || "standard density") + ", " + v.accent + " accent for heads and folios, print-ready margins and baseline grid, professional InDesign-grade polish, " + v.ratio + " frame. Body text in Simplified Chinese.";
+          var zh = "文档版式设计：" + v.docType + "页面，" + v.page + "，" + v.columns + "网格，清晰字级层级（大标题/节标题/正文/图注）"
+            + (v.toc ? "，设计过的目录页" : "")
+            + (v.charts ? "，统一图表系统（柱状+折线+编号图注）" : "")
+            + (v.tables ? "，干净线框表格与对齐数字" : "")
+            + "，" + (v.density === 1 ? "疏朗行距" : v.density === 3 ? "紧凑密排" : "标准编辑密度") + "，" + v.accent + "强调标题与页码，印刷级边距与基线网格，InDesign 级专业度，" + v.ratio + " 画幅，正文为简体中文。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["3:4"];
+          var ac = ACCENTS[v.accent];
+          var P = { bg: "#fbfaf7", text: "#1c2430", sub: "#77808f", line: "#e3e0d8" };
+          var cols = v.columns === "单栏" ? 1 : v.columns === "三栏" ? 3 : 2;
+          var lh = v.density === 1 ? 7 : v.density === 3 ? 4 : 5.5;
+          var bar = function (w) { return stBx({ height: 2.5, borderRadius: 1, background: P.line, width: w }); };
+          var para = function (lines, w) {
+            return stBx({ display: "flex", flexDirection: "column", gap: lh / 2 + 1.5 }, Array.from({ length: lines }).map(function (_, i) { return bar((w || 100) - (i === lines - 1 ? 30 : 0) + "%"); }));
+          };
+          var colBody = stBx({ flex: 1, display: "grid", gridTemplateColumns: "repeat(" + cols + ",1fr)", gap: 10 }, Array.from({ length: cols }).map(function (_, ci) {
+            return stBx({ display: "flex", flexDirection: "column", gap: 6 }, [
+              stTxt("2." + (ci + 1) + " 章节标题", "8px", ac, 800),
+              para(v.density === 3 ? 9 : 6),
+              v.charts && ci === 0 ? stBx({ height: 40, borderRadius: 4, border: "1px solid " + P.line, display: "flex", alignItems: "flex-end", gap: 4, padding: 5 }, [30, 55, 40, 70, 52].map(function (h, i) { return stBx({ flex: 1, height: h + "%", background: i === 3 ? ac : P.line, borderRadius: 2 }, [], "ch" + i); })) : null,
+              v.tables && ci === cols - 1 ? stBx({ borderRadius: 4, border: "1px solid " + P.line, overflow: "hidden" }, [0, 1, 2].map(function (r) {
+                return stBx({ display: "flex", borderBottom: r < 2 ? "1px solid " + P.line : "none", background: r === 0 ? ac + "14" : "transparent" }, [0, 1, 2].map(function (c) { return stBx({ flex: 1, height: 8, display: "flex", alignItems: "center", justifyContent: "center" }, [r === 0 ? stTxt(["指标", "数值", "变化"][c], "5px", ac, 800) : bar(50)], "t" + r + c); }), "r" + r);
+              })) : null,
+              para(v.density === 3 ? 6 : 4)
+            ].filter(Boolean), "col" + ci);
+          }));
+          var inner = stBx({ height: "100%", background: P.bg, display: "flex", flexDirection: "column", padding: 14, gap: 8 }, [
+            stBx({ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid " + P.text, paddingBottom: 5 }, [
+              stTxt(v.docType, "12px", P.text, 900),
+              stTxt(v.page + " · " + v.columns, "6px", P.sub)
+            ]),
+            v.toc ? stBx({ display: "flex", flexDirection: "column", gap: 3, paddingBottom: 2 }, [
+              stTxt("目录", "6.5px", ac, 800),
+              ["01 概述", "02 方法", "03 结果", "04 结论"].map(function (t, i) {
+                return stBx({ display: "flex", alignItems: "center", gap: 4 }, [stTxt(t, "6px", P.text, 600), stBx({ flex: 1, height: 1, background: "repeating-linear-gradient(90deg," + P.line + " 0 3px,transparent 3px 6px)" }), stTxt(String(4 + i * 3), "5.5px", P.sub)], "toc" + i);
+              })
+            ]) : null,
+            colBody,
+            stBx({ display: "flex", justifyContent: "space-between", borderTop: "1px solid " + P.line, paddingTop: 4 }, [
+              stTxt("示例出版物 · 第 12 页", "5.5px", P.sub),
+              stTxt(String(v.density === 1 ? "1.8 倍行距" : v.density === 3 ? "1.2 倍行距" : "1.5 倍行距"), "5.5px", P.sub)
+            ])
+          ]);
+          return stCanvas(d[0], d[1], P.bg, [inner], 6);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
