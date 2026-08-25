@@ -1436,6 +1436,102 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 个性化美妆报告 personalized-beauty-report ──
+      "personalized-beauty-report": {
+        controls: [
+          { key: "reportKind", label: "报告类型", type: "select", options: ["肌肤检测报告", "发质诊断", "口红色号匹配", "香水人格"] },
+          { key: "sections", label: "报告模块", type: "segment", options: ["三段式", "四段式", "单页长图"] },
+          { key: "persona", label: "用户人格标签", type: "select", options: ["敏感肌·谨慎派", "油皮·效率派", "干皮·滋养派", "混合肌·平衡派"] },
+          { key: "score", label: "诊断评分", type: "range", min: 40, max: 98, step: 1 },
+          { key: "productCards", label: "推荐商品卡数", type: "range", min: 2, max: 4, step: 1, ticks: ["2", "3", "4"] },
+          { key: "radar", label: "雷达图", type: "switch" },
+          { key: "beforeAfter", label: "前后对比", type: "switch" },
+          { key: "accent", label: "主题色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "粉" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["3:4", "9:16", "1:1"] }
+        ],
+        defaults: { reportKind: "肌肤检测报告", sections: "四段式", persona: "敏感肌·谨慎派", score: 72, productCards: 3, radar: true, beforeAfter: true, accent: "rose", ratio: "3:4" },
+        presets: [
+          { name: "敏感肌档案", icon: "🧴", patch: { reportKind: "肌肤检测报告", persona: "敏感肌·谨慎派", score: 66, accent: "rose", sections: "四段式" } },
+          { name: "油皮快诊", icon: "⚡", patch: { reportKind: "肌肤检测报告", persona: "油皮·效率派", score: 74, accent: "emerald", sections: "三段式", beforeAfter: false } },
+          { name: "发质长图", icon: "💇", patch: { reportKind: "发质诊断", persona: "干皮·滋养派", score: 58, accent: "amber", sections: "单页长图", ratio: "9:16" } },
+          { name: "色号匹配", icon: "💄", patch: { reportKind: "口红色号匹配", persona: "混合肌·平衡派", score: 88, accent: "violet", productCards: 4 } },
+          { name: "香水人格", icon: "🌸", patch: { reportKind: "香水人格", persona: "混合肌·平衡派", score: 92, accent: "blue", radar: false, productCards: 2 } }
+        ],
+        synopsis: function (v) { return v.reportKind + " · " + v.score + " 分"; },
+        compose: function (v) {
+          var K_EN = { "肌肤检测报告": "a skin-analysis report", "发质诊断": "a hair-quality diagnosis", "口红色号匹配": "a lipstick shade match report", "香水人格": "a fragrance personality profile" };
+          var SE_EN = { "三段式": "three sections (diagnosis, routine, products)", "四段式": "four sections (diagnosis, radar scores, routine, products)", "单页长图": "one continuous long-scroll page" };
+          var en = "Personalized beauty " + (K_EN[v.reportKind] || "report") + " layout: " + (SE_EN[v.sections] || "sections")
+            + ", user persona tag \"" + v.persona + "\" in Simplified Chinese, overall diagnostic score " + v.score + "/100 shown as a big number"
+            + (v.radar ? ", a hexagon radar chart of five skin dimensions" : "")
+            + (v.beforeAfter ? ", a before/after comparison strip" : "")
+            + ", " + v.productCards + " aligned product recommendation cards with image, name, rating stars and matched concern tags"
+            + ", " + v.accent + " theme, clean clinical-luxury aesthetic, generous line spacing, " + v.ratio + " format. All text in Simplified Chinese, perfectly aligned.";
+          var zh = "个性化美妆" + v.reportKind + "版式：" + v.sections + "结构，用户人格标签「" + v.persona + "」，总诊断分 " + v.score + "/100 以大数字呈现"
+            + (v.radar ? "，五维肌肤雷达图" : "")
+            + (v.beforeAfter ? "，前后对比条" : "")
+            + "，" + v.productCards + " 张对齐的商品推荐卡（商品图/名称/星级/匹配标签）"
+            + "，" + v.accent + "主题色，干净的临床轻奢审美、行距充裕，" + v.ratio + " 画幅。文字为简体中文且完全对齐。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["3:4"];
+          var ac = ACCENTS[v.accent];
+          var P = stPal(false);
+          var inner = stBx({ height: "100%", background: "#fdfcfa", display: "flex", flexDirection: "column", padding: 14, gap: 8 }, [
+            stBx({ display: "flex", justifyContent: "space-between", alignItems: "center" }, [
+              stBx({ display: "flex", flexDirection: "column" }, [
+                stTxt(v.reportKind, "11px", P.text, 800),
+                stTxt(v.persona, "6.5px", P.sub)
+              ]),
+              stBx({ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", border: "3px solid " + ac }, [
+                stTxt(String(v.score), "13px", ac, 900),
+                stTxt("分", "5.5px", P.sub)
+              ])
+            ]),
+            v.radar ? stBx({ display: "flex", gap: 10, padding: "4px 2px", alignItems: "center" }, [
+              stBx({ width: 72, height: 72, position: "relative", flex: "none" }, [
+                stBx({ position: "absolute", inset: 0, border: "1px solid " + P.line, transform: "rotate(0deg)" }),
+                stBx({ position: "absolute", inset: 11, border: "1px solid " + P.line }),
+                stBx({ position: "absolute", inset: 22, border: "1px solid " + P.line }),
+                stBx({ position: "absolute", left: "50%", top: 0, bottom: 0, width: 1, background: P.line }),
+                stBx({ position: "absolute", top: "50%", left: 0, right: 0, height: 1, background: P.line }),
+                stBx({ position: "absolute", left: "50%", top: "50%", width: 52, height: 40, transform: "translate(-50%,-50%)", background: ac + "33", border: "1.5px solid " + ac, borderRadius: "48% 52% 44% 56% / 60% 42% 58% 40%" })
+              ]),
+              stBx({ display: "flex", flexDirection: "column", gap: 4 }, [
+                [["保湿", 62], ["屏障", v.score], ["油水平衡", 55], ["细腻度", 70]].map(function (row) {
+                  return stBx({ display: "flex", alignItems: "center", gap: 5 }, [
+                    stTxt(row[0], "6px", P.sub, 600),
+                    stBx({ flex: 1, height: 3, borderRadius: 2, background: P.line, overflow: "hidden" }, [stBx({ width: row[1] + "%", height: "100%", background: ac })])
+                  ], row[0]);
+                })
+              ])
+            ]) : null,
+            v.beforeAfter ? stBx({ display: "flex", gap: 6, alignItems: "center", padding: "4px 0" }, [
+              stBx({ flex: 1, height: 34, borderRadius: 6, background: "linear-gradient(135deg,#e8d5cd,#d9c2b8)", display: "flex", alignItems: "center", justifyContent: "center" }, [stTxt("前 · 第 0 天", "6px", "#8a7568")]),
+              stTxt("→", "10px", ac, 800),
+              stBx({ flex: 1, height: 34, borderRadius: 6, background: "linear-gradient(135deg," + ac + "33," + ac + "55)", display: "flex", alignItems: "center", justifyContent: "center" }, [stTxt("后 · 第 28 天", "6px", ac, 700)])
+            ]) : null,
+            stBx({ display: "flex", gap: 6, flex: 1 }, [0, 1, 2, 3].slice(0, v.productCards).map(function (i) {
+              return stBx({ flex: 1, borderRadius: 8, border: "1px solid " + P.line, background: "#fff", padding: 6, display: "flex", flexDirection: "column", gap: 4, alignItems: "center" }, [
+                stBx({ width: "80%", aspectRatio: "1", borderRadius: 6, background: ["linear-gradient(135deg,#f6d9d3,#efc3ba)", "linear-gradient(135deg,#d8e8f6,#c3d8ef)", "linear-gradient(135deg,#e8f0dc,#d5e5c4)", "linear-gradient(135deg,#f3e6d4,#e8d5b8)"][i] }),
+                stTxt("★ " + (4.9 - i * 0.3).toFixed(1), "6.5px", ac, 800),
+                stBar("80%", 3, P.line),
+                stBar("55%", 3, P.line)
+              ], "pc" + i);
+            })),
+            stBx({ display: "flex", justifyContent: "space-between" }, [stTxt("个性化美妆报告 · 示意", "5.5px", P.sub), stTxt(v.sections + " · " + v.ratio, "5.5px", P.sub)])
+          ]);
+          return stCanvas(d[0], d[1], "#fdfcfa", [inner], 10);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
