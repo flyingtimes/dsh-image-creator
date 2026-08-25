@@ -1817,6 +1817,89 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 写实摄影 realistic-photography ──
+      "realistic-photography": {
+        controls: [
+          { key: "genre", label: "摄影题材", type: "select", options: ["街头纪实", "人像特写", "自然风光", "静物小品", "运动瞬间", "夜生活"] },
+          { key: "camera", label: "机位/镜头", type: "segment", options: ["眼平 35mm", "低角度 24mm", "长焦 85mm", "俯拍 50mm"] },
+          { key: "lighting", label: "光源", type: "segment", options: ["自然日光", "窗边柔光", "街灯霓虹", "黄金时刻"] },
+          { key: "motion", label: "动态表现", type: "segment", options: ["凝固瞬间", "轻微拖影", "追随摇拍"] },
+          { key: "grain", label: "胶片颗粒", type: "switch" },
+          { key: "flaws", label: "真实瑕疵", type: "switch" },
+          { key: "depth", label: "景深", type: "segment", options: ["浅景深", "中等", "全景深"] },
+          { key: "accent", label: "色调倾向", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "冷蓝" }, { v: "violet", c: "#8b5cf6", n: "紫调" },
+            { v: "emerald", c: "#10b981", n: "青绿" }, { v: "rose", c: "#f43f5e", n: "暖红" },
+            { v: "amber", c: "#f59e0b", n: "暖黄" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["3:2", "4:3", "16:9", "1:1"] }
+        ],
+        defaults: { genre: "街头纪实", camera: "眼平 35mm", lighting: "自然日光", motion: "凝固瞬间", grain: true, flaws: true, depth: "中等", accent: "amber", ratio: "3:2" },
+        presets: [
+          { name: "扫街日记", icon: "🚶", patch: { genre: "街头纪实", camera: "眼平 35mm", lighting: "自然日光", accent: "amber", grain: true } },
+          { name: "霓虹雨夜", icon: "🌃", patch: { genre: "夜生活", camera: "眼平 35mm", lighting: "街灯霓虹", motion: "轻微拖影", accent: "violet", flaws: true } },
+          { name: "窗边少女", icon: "🪟", patch: { genre: "人像特写", camera: "长焦 85mm", lighting: "窗边柔光", depth: "浅景深", accent: "rose" } },
+          { name: "山野晨雾", icon: "🌄", patch: { genre: "自然风光", camera: "低角度 24mm", lighting: "黄金时刻", depth: "全景深", accent: "emerald", grain: false } },
+          { name: "冲刺终点", icon: "🏁", patch: { genre: "运动瞬间", camera: "俯拍 50mm", motion: "追随摇拍", depth: "浅景深", accent: "blue" } }
+        ],
+        synopsis: function (v) { return v.genre + " · " + v.lighting; },
+        compose: function (v) {
+          var G_EN = { "街头纪实": "candid street photography", "人像特写": "an intimate portrait close-up", "自然风光": "a natural landscape", "静物小品": "a still-life vignette", "运动瞬间": "a frozen sports moment", "夜生活": "nightlife scene" };
+          var C_EN = { "眼平 35mm": "eye-level 35mm lens", "低角度 24mm": "low-angle 24mm wide", "长焦 85mm": "85mm telephoto", "俯拍 50mm": "overhead 50mm" };
+          var LI_EN = { "自然日光": "natural daylight", "窗边柔光": "soft window light", "街灯霓虹": "street-lamp neon", "黄金时刻": "golden hour glow" };
+          var M_EN = { "凝固瞬间": "frozen crisp action", "轻微拖影": "slight motion blur", "追随摇拍": "panning motion streaks" };
+          var D_EN = { "浅景深": "shallow depth of field with creamy bokeh", "中等": "moderate depth of field", "全景深": "deep focus throughout" };
+          var en = "Photorealistic " + (G_EN[v.genre] || "photograph") + ", shot on a " + (C_EN[v.camera] || "35mm lens")
+            + ", " + (LI_EN[v.lighting] || "natural light") + ", " + (M_EN[v.motion] || "crisp") + ", " + (D_EN[v.depth] || "moderate depth")
+            + (v.grain ? ", subtle film grain" : ", clean digital rendering")
+            + (v.flaws ? ", believable imperfections (skin texture, dust, asymmetric details) — nothing staged or glossy" : "")
+            + ", " + v.accent + "-leaning color grade, documentary authenticity, " + v.ratio + " frame.";
+          var zh = "写实摄影：" + v.genre + "，" + v.camera + "机位，" + v.lighting + "，" + v.motion + "，" + v.depth
+            + (v.grain ? "，细腻胶片颗粒" : "，干净数字渲染")
+            + (v.flaws ? "，可信小瑕疵（皮肤纹理/灰尘/不对称细节），避免摆拍与广告棚拍感" : "")
+            + "，" + v.accent + "色倾向调色，纪实真实感，" + v.ratio + " 画幅。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["3:2"];
+          var ac = ACCENTS[v.accent];
+          var P = stPal(false);
+          var SCENE = {
+            "街头纪实": "linear-gradient(180deg,#c9d4e2 0%,#8d99ab 46%,#5d6675 47%,#3f4652 100%)",
+            "人像特写": "linear-gradient(135deg," + ac + "44,#f0e2d8)",
+            "自然风光": "linear-gradient(180deg,#bcd9e8 0%,#e8e0c8 55%,#7a8a6a 100%)",
+            "静物小品": "linear-gradient(135deg,#e8e0d0,#c9b8a2)",
+            "运动瞬间": "linear-gradient(180deg,#d8dbe2 0%,#8f979f 60%,#4a5158 100%)",
+            "夜生活": "linear-gradient(160deg,#1a1430 0%,#2d1b4e 55%,#0e0a1e 100%)"
+          };
+          var ICON = { "街头纪实": "🚶", "人像特写": "🧑", "自然风光": "🏞️", "静物小品": "🏺", "运动瞬间": "🏃", "夜生活": "🌃" };
+          var blur = v.motion === "轻微拖影" ? "blur(1.2px)" : v.motion === "追随摇拍" ? "blur(0.6px)" : "none";
+          var focus = v.depth === "浅景深" ? { filter: blur + " blur(0px)" } : { filter: blur };
+          var dof = v.depth === "浅景深" ? { boxShadow: "inset 0 0 42px 14px rgba(255,255,255,.16)" } : {};
+          var grainBg = v.grain ? "repeating-conic-gradient(rgba(255,255,255,.05) 0% 25%,rgba(0,0,0,.05) 0% 50%) 0 0/3px 3px" : "none";
+          var vignette = v.flaws ? "radial-gradient(120% 100% at 50% 45%,transparent 62%,rgba(10,12,18,.34) 100%)" : "none";
+          var cam = v.camera.startsWith("低角度") ? { bottom: "-4%" } : v.camera.startsWith("俯拍") ? { top: "-4%" } : {};
+          var inner = stBx({ height: "100%", position: "relative", background: SCENE[v.genre] || SCENE["街头纪实"], overflow: "hidden" }, [
+            stBx(Object.assign({ position: "absolute", left: "50%", top: "50%", transform: "translate(-50%,-50%)", fontSize: "44px", transition: "all .25s" }, focus, cam), [ICON[v.genre] || "📷"]),
+            v.flaws ? stBx({ position: "absolute", inset: 0, background: vignette }) : null,
+            v.grain ? stBx({ position: "absolute", inset: 0, background: grainBg, opacity: .5 }) : null,
+            v.depth === "浅景深" ? stBx(Object.assign({ position: "absolute", inset: 0, pointerEvents: "none" }, dof)) : null,
+            stBx({ position: "absolute", left: 10, top: 10, display: "flex", alignItems: "center", gap: 4 }, [
+              stBx({ width: 14, height: 10, borderRadius: 2, border: "1.5px solid rgba(255,255,255,.85)" }, []),
+              stTxt(v.camera.split(" ")[1] || "35mm", "6px", "#ffffffcc", 700)
+            ]),
+            stBx({ position: "absolute", right: 10, bottom: 8, display: "flex", gap: 6 }, [
+              stTxt("f/1.8", "5.5px", "#ffffffaa"),
+              stTxt("1/" + (v.motion === "凝固瞬间" ? 1000 : v.motion === "轻微拖影" ? 60 : 15), "5.5px", "#ffffffaa"),
+              stTxt("ISO " + (v.grain ? 800 : 100), "5.5px", "#ffffffaa")
+            ])
+          ]);
+          return stCanvas(d[0], d[1], SCENE[v.genre] || "#8d99ab", [inner], 4);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
