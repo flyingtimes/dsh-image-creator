@@ -1197,6 +1197,85 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 水墨双重曝光海报 ink-double-exposure-poster ──
+      "ink-double-exposure-poster": {
+        controls: [
+          { key: "portrait", label: "人像剪影", type: "select", options: ["侧脸女像", "侧脸男像", "正脸凝视", "背影"] },
+          { key: "inkScene", label: "墨内景观", type: "select", options: ["远山云海", "松枝飞鸟", "荷塘游鱼", "暴雨江面", "竹林"] },
+          { key: "inkFlow", label: "墨的形态", type: "segment", options: ["泼墨飞溅", "晕染渐变", "细线勾勒"] },
+          { key: "tone", label: "色调", type: "segment", options: ["黑白", "黛青", "暖赭", "留白淡彩"] },
+          { key: "accent", label: "点睛色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "朱砂红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "seal", label: "印章落款", type: "switch" },
+          { key: "poem", label: "诗句小注", type: "text", placeholder: "例如：山水之间" },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["3:4", "1:1", "9:16"] }
+        ],
+        defaults: { portrait: "侧脸女像", inkScene: "远山云海", inkFlow: "晕染渐变", tone: "黑白", accent: "rose", seal: true, poem: "山水之间", ratio: "3:4" },
+        presets: [
+          { name: "远山她影", icon: "🏔️", patch: { portrait: "侧脸女像", inkScene: "远山云海", inkFlow: "晕染渐变", tone: "黑白", accent: "rose" } },
+          { name: "松鹤", icon: "🌲", patch: { portrait: "侧脸男像", inkScene: "松枝飞鸟", inkFlow: "细线勾勒", tone: "黛青", accent: "amber" } },
+          { name: "鱼戏荷", icon: "🐟", patch: { portrait: "正脸凝视", inkScene: "荷塘游鱼", inkFlow: "泼墨飞溅", tone: "留白淡彩", accent: "emerald" } },
+          { name: "雨夜行舟", icon: "🌧️", patch: { portrait: "背影", inkScene: "暴雨江面", inkFlow: "晕染渐变", tone: "黛青", accent: "blue", ratio: "9:16" } },
+          { name: "竹影", icon: "🎍", patch: { portrait: "侧脸女像", inkScene: "竹林", inkFlow: "细线勾勒", tone: "暖赭", accent: "violet" } }
+        ],
+        synopsis: function (v) { return v.portrait + " · " + v.inkScene; },
+        compose: function (v) {
+          var PO_EN = { "侧脸女像": "a female profile silhouette", "侧脸男像": "a male profile silhouette", "正脸凝视": "a frontal gazing face", "背影": "a figure seen from behind" };
+          var SC_EN = { "远山云海": "distant mountains above a sea of clouds", "松枝飞鸟": "pine branches with birds in flight", "荷塘游鱼": "lotus pond with swimming fish", "暴雨江面": "rain-swept river surface", "竹林": "a bamboo grove" };
+          var FL_EN = { "泼墨飞溅": "explosive splashed-ink", "晕染渐变": "soft bleeding ink washes", "细线勾勒": "fine linear brushwork" };
+          var TO_EN = { "黑白": "pure black and white", "黛青": "indigo-blue ink", "暖赭": "warm ochre", "留白淡彩": "pale color on vast negative space" };
+          var en = "Ink double-exposure poster: " + (PO_EN[v.portrait] || "a profile silhouette") + " filled with " + (SC_EN[v.inkScene] || "mountain scenery")
+            + ", " + (FL_EN[v.inkFlow] || "ink washes") + " in " + (TO_EN[v.tone] || "black and white") + " with a " + v.accent + " accent seal-red touch"
+            + (v.seal ? ", traditional red seal stamp in the corner" : "")
+            + (v.poem ? ", vertical calligraphy caption reading \"" + v.poem + "\"" : "")
+            + ", restrained elegant composition, generous whitespace, museum print quality, " + v.ratio + " format. All text in Simplified Chinese.";
+          var zh = "水墨双重曝光海报：" + v.portrait + "内填充" + v.inkScene + "，" + v.inkFlow + "，" + v.tone + "、" + v.accent + "点睛"
+            + (v.seal ? "，角落朱红印章" : "")
+            + (v.poem ? "，竖排小注「" + v.poem + "」" : "")
+            + "，克制高级的构图、大量留白、美术馆印刷质感、" + v.ratio + " 画幅，文字为简体中文。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["3:4"];
+          var ac = ACCENTS[v.accent];
+          var tones = {
+            "黑白": { bg: "#f7f5f0", ink: "#15181d", soft: "rgba(21,24,29,.35)", faint: "rgba(21,24,29,.12)" },
+            "黛青": { bg: "#f2f4f3", ink: "#1e3a4c", soft: "rgba(30,58,76,.4)", faint: "rgba(30,58,76,.14)" },
+            "暖赭": { bg: "#f8f3ec", ink: "#4a3524", soft: "rgba(74,53,36,.4)", faint: "rgba(74,53,36,.14)" },
+            "留白淡彩": { bg: "#fafafa", ink: "#3a4148", soft: "rgba(58,65,72,.3)", faint: "rgba(58,65,72,.1)" }
+          };
+          var T = tones[v.tone] || tones["黑白"];
+          var flowStyle = v.inkFlow === "泼墨飞溅"
+            ? { borderRadius: "62% 38% 55% 45% / 55% 48% 52% 45%", filter: "blur(.4px)" }
+            : v.inkFlow === "细线勾勒"
+              ? { borderRadius: "50%", border: "1.5px solid " + T.ink, background: "transparent" }
+              : { borderRadius: "50%", filter: "blur(6px)" };
+          var sceneBits = {
+            "远山云海": ["🏔", "☁", "☁"],
+            "松枝飞鸟": ["🌲", "🕊", "🕊"],
+            "荷塘游鱼": ["🪷", "🐟", "🐟"],
+            "暴雨江面": ["🌧", "〰", "〰"],
+            "竹林": ["🎋", "🎋", "🎋"]
+          }[v.inkScene] || ["🏔", "☁"];
+          var portraitShape = v.portrait === "背影" ? "58% 42% 50% 50% / 65% 65% 35% 35%" : v.portrait === "正脸凝视" ? "50%" : "62% 38% 55% 45% / 42% 42% 58% 58%";
+          var inner = stBx({ position: "relative", height: "100%", background: T.bg, overflow: "hidden" }, [
+            stBx({ position: "absolute", left: "50%", top: "46%", transform: "translate(-50%,-50%)", width: "56%", aspectRatio: "3/4", borderRadius: portraitShape, background: v.inkFlow === "细线勾勒" ? "transparent" : T.faint, border: v.inkFlow === "细线勾勒" ? "1.5px solid " + T.ink : "none", overflow: "hidden", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }, sceneBits.map(function (s, i) {
+              return stBx({ fontSize: i === 0 ? "20px" : "13px", opacity: .85 }, [s]);
+            })),
+            stBx({ position: "absolute", left: "18%", top: "20%", width: 90, height: 60, background: T.soft, opacity: .5, transform: "rotate(-14deg)" }, []),
+            stBx({ position: "absolute", right: "12%", bottom: "16%", width: 70, height: 90, background: T.soft, opacity: .35, transform: "rotate(10deg)" }, []),
+            v.poem ? stBx({ position: "absolute", right: 14, top: 18, display: "flex", flexDirection: "column", gap: 5 }, (v.poem || "").split("").map(function (ch, i) { return stTxt(ch, "10px", T.ink, 600, { lineHeight: 1 }, i); })) : null,
+            v.seal ? stBx({ position: "absolute", left: 14, bottom: 14, width: 16, height: 16, borderRadius: 2, background: ac, display: "flex", alignItems: "center", justifyContent: "center" }, [stTxt("印", "7px", "#fff", 700)]) : null
+          ]);
+          return stCanvas(d[0], d[1], T.bg, [inner], 6);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
