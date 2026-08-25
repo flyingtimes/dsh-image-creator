@@ -880,6 +880,84 @@ window.__ModuleLoader__.load({
     }
     var STUDIO_AC = ["blue", "violet", "emerald", "rose", "amber"];
     // ── studio template registry: one Object.assign block per template ──
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 科学尺度缩放图 scientific-scale-diagram ──
+      "scientific-scale-diagram": {
+        controls: [
+          { key: "domain", label: "尺度领域", type: "select", options: ["宇宙尺度", "微观生物", "地质年代", "纳米材料"] },
+          { key: "levels", label: "层级数量", type: "range", min: 4, max: 8, step: 1, ticks: ["4", "5", "6", "7", "8"] },
+          { key: "direction", label: "缩放方向", type: "segment", options: ["从大到小", "从小到大"] },
+          { key: "unitNote", label: "单位/倍率标注", type: "switch" },
+          { key: "grid", label: "网格背景", type: "switch" },
+          { key: "accent", label: "强调色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["16:9", "4:3", "1:1"] }
+        ],
+        defaults: { domain: "宇宙尺度", levels: 6, direction: "从大到小", unitNote: true, grid: true, accent: "violet", ratio: "16:9" },
+        presets: [
+          { name: "从星系到行星", icon: "🌌", patch: { domain: "宇宙尺度", levels: 7, direction: "从大到小", accent: "violet" } },
+          { name: "从器官到 DNA", icon: "🧬", patch: { domain: "微观生物", levels: 6, direction: "从大到小", accent: "emerald" } },
+          { name: "46 亿年时间线", icon: "🏔️", patch: { domain: "地质年代", levels: 8, direction: "从小到大", accent: "amber" } },
+          { name: "纳米材料探秘", icon: "🔬", patch: { domain: "纳米材料", levels: 5, direction: "从大到小", accent: "blue" } }
+        ],
+        synopsis: function (v) { return v.domain + " · " + v.levels + " 级"; },
+        compose: function (v) {
+          var LADDER = {
+            "宇宙尺度": ["星系团", "银河系", "太阳系", "行星", "大陆", "城市", "建筑物"],
+            "微观生物": ["人体", "器官", "组织", "细胞", "细胞核", "DNA 分子", "原子"],
+            "地质年代": ["冥古宙", "太古宙", "元古宙", "古生代", "中生代", "新生代", "第四纪"],
+            "纳米材料": ["米", "毫米", "微米", "纳米", "分子", "原子核", "质子"]
+          };
+          var steps = (LADDER[v.domain] || []).slice(0, v.levels);
+          if (v.direction === "从小到大") steps = steps.slice().reverse();
+          var DOM_EN = { "宇宙尺度": "cosmic scales", "微观生物": "biological scales", "地质年代": "geological eons", "纳米材料": "nanomaterial scales" };
+          var en = "Scientific scale-comparison diagram of " + (DOM_EN[v.domain] || v.domain) + " with " + v.levels + " nested zoom levels (" + v.direction + "): " + steps.join(" → ")
+            + ". Each level in its own framed box with a short label" + (v.unitNote ? ", plus scale bar and order-of-magnitude annotation (10^n)" : "")
+            + (v.grid ? ", aligned to a subtle measurement grid background" : "")
+            + ", " + v.accent + " accent highlighting the innermost level, museum-exhibit clean style with precise thin lines, " + v.ratio + " canvas, labels in Simplified Chinese.";
+          var zh = "科学尺度对比图：「" + v.domain + "」" + v.levels + " 个嵌套缩放层级（" + v.direction + "）：" + steps.join(" → ")
+            + "。每级一个独立边框盒 + 短标签" + (v.unitNote ? "，附比例尺与数量级标注（10^n）" : "")
+            + (v.grid ? "，对齐浅色测量网格背景" : "")
+            + "，" + v.accent + "强调最内层，博物馆展陈级干净风格、精确细线、" + v.ratio + " 画幅，文字为简体中文。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["16:9"];
+          var P = stPal(false);
+          var ac = ACCENTS[v.accent];
+          var LADDER = {
+            "宇宙尺度": ["星系团", "银河系", "太阳系", "行星", "大陆", "城市", "建筑物"],
+            "微观生物": ["人体", "器官", "组织", "细胞", "细胞核", "DNA 分子", "原子"],
+            "地质年代": ["冥古宙", "太古宙", "元古宙", "古生代", "中生代", "新生代", "第四纪"],
+            "纳米材料": ["米", "毫米", "微米", "纳米", "分子", "原子核", "质子"]
+          };
+          var steps = (LADDER[v.domain] || []).slice(0, v.levels);
+          if (v.direction === "从小到大") steps = steps.slice().reverse();
+          var n = steps.length;
+          var boxes = [];
+          for (var i = 0; i < n; i++) {
+            var step = (Math.min(d[0], d[1] * 1.2) - 44) / (2 * (n - 1));
+            var inset = 18 + i * step;
+            var last = i === n - 1;
+            boxes.push(stBx({ position: "absolute", left: inset, top: inset + 10, right: inset, bottom: Math.max(8, inset - 4), border: "1px solid " + (last ? ac : P.line), borderRadius: 4, background: last ? "rgba(0,0,0,.028)" : "transparent" }, [
+              stBx({ position: "absolute", top: -1, left: 5, background: last ? ac : P.bg, padding: "0 4px", fontSize: "6px", fontWeight: 700, color: last ? "#fff" : P.sub, whiteSpace: "nowrap" }, [steps[i] + (v.unitNote ? " · 10^" + (n - i) : "")])
+            ]));
+          }
+          var head = stBx({ position: "relative", zIndex: 2, padding: "8px 12px 0", display: "flex", justifyContent: "space-between", alignItems: "center" }, [
+            stTxt(v.domain + " · 尺度对比", "10px", P.text, 800),
+            stTxt(v.direction + " · " + v.levels + " 级", "6px", P.sub)
+          ]);
+          var gridBg = v.grid
+            ? "repeating-linear-gradient(0deg,#f6f8fb 0 15px,#edf1f7 15px 16px),repeating-linear-gradient(90deg,#f6f8fb 0 15px,#edf1f7 15px 16px)"
+            : P.bg;
+          return stCanvas(d[0], d[1], gridBg, [head].concat(boxes));
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
