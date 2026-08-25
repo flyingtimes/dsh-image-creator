@@ -2465,6 +2465,94 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 概念产品研发拆解 concept-product-breakdown ──
+      "concept-product-breakdown": {
+        controls: [
+          { key: "product", label: "概念产品", type: "select", options: ["模块化手机", "折叠键盘", "智能水杯", "便携投影仪", "太阳能背包", "桌面种植舱"] },
+          { key: "breakdown", label: "拆解形式", type: "segment", options: ["爆炸图", "剖面图", "分层悬浮", "装配流程"] },
+          { key: "parts", label: "零件数量", type: "range", min: 4, max: 9, step: 1, ticks: ["4", "5", "6", "7", "8", "9"] },
+          { key: "labels", label: "编号标注", type: "switch" },
+          { key: "callouts", label: "引线注解", type: "switch" },
+          { key: "materialLogic", label: "材质逻辑层", type: "switch" },
+          { key: "grid", label: "工程网格", type: "switch" },
+          { key: "accent", label: "强调色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["1:1", "4:3", "3:4"] }
+        ],
+        defaults: { product: "模块化手机", breakdown: "爆炸图", parts: 6, labels: true, callouts: true, materialLogic: true, grid: true, accent: "blue", ratio: "1:1" },
+        presets: [
+          { name: "乐高手机", icon: "📱", patch: { product: "模块化手机", breakdown: "爆炸图", parts: 7, accent: "blue", materialLogic: true } },
+          { name: "蝶翼键盘", icon: "⌨️", patch: { product: "折叠键盘", breakdown: "剖面图", parts: 5, accent: "violet" } },
+          { name: "恒温杯解构", icon: "🥤", patch: { product: "智能水杯", breakdown: "分层悬浮", parts: 6, accent: "emerald", grid: false } },
+          { name: "口袋影院", icon: "📽️", patch: { product: "便携投影仪", breakdown: "装配流程", parts: 8, accent: "amber", callouts: true } },
+          { name: "光能背包", icon: "🎒", patch: { product: "太阳能背包", breakdown: "分层悬浮", parts: 5, accent: "rose", labels: false } }
+        ],
+        synopsis: function (v) { return v.product + " · " + v.breakdown; },
+        compose: function (v) {
+          var PR_EN = { "模块化手机": "a modular smartphone", "折叠键盘": "a folding keyboard", "智能水杯": "a smart thermos cup", "便携投影仪": "a pocket projector", "太阳能背包": "a solar-panel backpack", "桌面种植舱": "a desktop growing pod" };
+          var B_EN = { "爆炸图": "an exploded view", "剖面图": "a cross-section cutaway", "分层悬浮": "layered floating separation", "装配流程": "an assembly sequence" };
+          var en = "Industrial-design concept breakdown: " + (PR_EN[v.product] || "a product") + " shown as " + (B_EN[v.breakdown] || "an exploded view") + " with " + v.parts + " clearly separated components"
+            + (v.labels ? ", each part numbered (01, 02, ...)" : "")
+            + (v.callouts ? ", thin leader lines with short technical annotations" : "")
+            + (v.materialLogic ? ", a materials logic layer (aluminum / polymer / glass indicated by finish)" : "")
+            + (v.grid ? ", engineering grid background with dimension ticks" : "")
+            + ", " + v.accent + " accent, controlled technical-illustration style, precise isometric projection, patent-drawing clarity with modern ID polish, " + v.ratio + " format. Annotations in Simplified Chinese.";
+          var zh = "工业设计概念拆解图：" + v.product + "以" + v.breakdown + "呈现，" + v.parts + " 个清晰分离的部件"
+            + (v.labels ? "，每件编号（01、02……）" : "")
+            + (v.callouts ? "，细引线+短技术注解" : "")
+            + (v.materialLogic ? "，材质逻辑层（铝/聚合物/玻璃以质感区分）" : "")
+            + (v.grid ? "，工程网格背景与尺寸刻度" : "")
+            + "，" + v.accent + "强调色，克制的技法插画风格、精确轴测投影、专利图般的清晰+现代 ID 质感，" + v.ratio + " 画幅，注解为简体中文。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["1:1"];
+          var ac = ACCENTS[v.accent];
+          var P = { bg: "#f7f8fa", text: "#1c2430", sub: "#7b8494", line: "#e2e5ea" };
+          var ICONS = ["🔋", "📷", "🖥️", "⚙️", "🔌", "🧿", "🔲", "🔩", "🔘"];
+          var n = v.parts;
+          var mode = v.breakdown;
+          var parts = [];
+          for (var i = 0; i < n; i++) {
+            var t = i / Math.max(1, n - 1);
+            var y, x, scale;
+            if (mode === "爆炸图") { y = 12 + t * (d[1] - 64); x = "50%"; scale = 1 - t * 0.25; }
+            else if (mode === "分层悬浮") { y = 16 + t * (d[1] - 76); x = 28 + ((i % 2) * 44) + "%"; scale = 0.95 - t * 0.2; }
+            else if (mode === "剖面图") { y = 14 + t * (d[1] - 60); x = "44%"; scale = 1 - t * 0.15; }
+            else { y = 12 + Math.floor(i / 2) * 44; x = i % 2 === 0 ? "30%" : "70%"; scale = 0.9; }
+            parts.push(stBx({ position: "absolute", left: x, top: y, transform: "translate(-50%,-50%) scale(" + scale + ")", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }, [
+              stBx({ width: 22, height: 22, borderRadius: 5, background: v.materialLogic ? ["linear-gradient(135deg,#d8dde6,#aab4c4)", "linear-gradient(135deg,#e8e2d4,#c4b8a0)", "linear-gradient(135deg,#d4e8f0,#a8c8dc)", "linear-gradient(135deg,#dcdcdc,#b8b8b8)", "#e8e8e8"][i % 5] : "#e8eaee", border: "1px solid " + P.line, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "11px", boxShadow: "0 2px 6px rgba(15,23,42,.1)" }, [ICONS[i]]),
+              v.labels ? stTxt("0" + (i + 1), "6px", ac, 800) : null
+            ], "p" + i));
+          }
+          var calloutEls = v.callouts ? [0, 1, 2].slice(0, Math.min(3, n)).map(function (i) {
+            return stBx({ position: "absolute", left: i % 2 ? "84%" : "10%", top: 20 + i * 26, display: "flex", alignItems: "center", gap: 3, flexDirection: i % 2 ? "row-reverse" : "row" }, [
+              stBx({ width: 16, height: 1, background: ac }),
+              stTxt(["阳极氧化铝壳", "聚合物中框", "钢化玻璃面板"][i], "5.5px", P.text, 600)
+            ], "cl" + i);
+          }) : [];
+          var inner = stBx({ height: "100%", background: P.bg, position: "relative", overflow: "hidden" }, [
+            v.grid ? stBx({ position: "absolute", inset: 0, background: "repeating-linear-gradient(0deg,transparent 0 11px," + P.line + " 11px 12px),repeating-linear-gradient(90deg,transparent 0 11px," + P.line + " 11px 12px)", opacity: .5 }) : null,
+            stBx({ position: "absolute", inset: 0 }, parts),
+            stBx({ position: "absolute", inset: 0 }, calloutEls),
+            stBx({ position: "absolute", left: 12, top: 10 }, [
+              stTxt(v.product + " · " + mode, "9px", P.text, 900),
+              stTxt(v.parts + " 组件 · " + (v.materialLogic ? "材质标注" : "纯形态"), "5.5px", P.sub)
+            ]),
+            stBx({ position: "absolute", right: 10, bottom: 8, display: "flex", gap: 4, alignItems: "center" }, [
+              stBx({ width: 6, height: 6, borderLeft: "1.5px solid " + P.sub, borderBottom: "1.5px solid " + P.sub }),
+              stTxt("ISO 标准 · " + v.ratio, "5.5px", P.sub)
+            ])
+          ]);
+          return stCanvas(d[0], d[1], P.bg, [inner], 8);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
