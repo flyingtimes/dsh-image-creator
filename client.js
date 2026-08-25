@@ -2220,6 +2220,83 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 场景叙事 scene-storytelling ──
+      "scene-storytelling": {
+        controls: [
+          { key: "who", label: "人物", type: "text", placeholder: "例如：老钟表匠与孙女" },
+          { key: "where", label: "地点", type: "select", options: ["阁楼工坊", "末班地铁", "灯塔顶端", "战后书店", "深夜面馆", "飞船观察舱"] },
+          { key: "when", label: "时间", type: "segment", options: ["黎明", "黄昏", "深夜", "雨后午后"] },
+          { key: "conflict", label: "叙事冲突", type: "select", options: ["告别在即", "意外发现", "无声守护", "重逢迟疑", "托付重任"] },
+          { key: "emotion", label: "情绪基调", type: "segment", options: ["温暖", "怅然", "紧张", "静谧"] },
+          { key: "camera", label: "机位", type: "segment", options: ["过肩镜头", "全景舞台", "特写手部", "低角度仰视"] },
+          { key: "storyDetail", label: "叙事细节层", type: "switch" },
+          { key: "accent", label: "色调", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "冷蓝" }, { v: "violet", c: "#8b5cf6", n: "紫调" },
+            { v: "emerald", c: "#10b981", n: "青绿" }, { v: "rose", c: "#f43f5e", n: "暖红" },
+            { v: "amber", c: "#f59e0b", n: "暖黄" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["16:9", "3:2", "4:3"] }
+        ],
+        defaults: { who: "老钟表匠与孙女", where: "阁楼工坊", when: "黄昏", conflict: "托付重任", emotion: "温暖", camera: "过肩镜头", storyDetail: true, accent: "amber", ratio: "16:9" },
+        presets: [
+          { name: "钟表交接", icon: "⏰", patch: { who: "老钟表匠与孙女", where: "阁楼工坊", when: "黄昏", conflict: "托付重任", emotion: "温暖", accent: "amber" } },
+          { name: "末班车票", icon: "🚇", patch: { who: "赶末班车的恋人", where: "末班地铁", when: "深夜", conflict: "告别在即", emotion: "怅然", accent: "blue", camera: "过肩镜头" } },
+          { name: "灯塔信笺", icon: "🗼", patch: { who: "守塔人与漂流瓶", where: "灯塔顶端", when: "黎明", conflict: "意外发现", emotion: "静谧", accent: "violet", camera: "全景舞台" } },
+          { name: "书店暗号", icon: "📚", patch: { who: "抵抗军信使与店主", where: "战后书店", when: "雨后午后", conflict: "无声守护", emotion: "紧张", accent: "emerald" } },
+          { name: "观察舱告白", icon: "🚢", patch: { who: "领航员与休眠者", where: "飞船观察舱", when: "深夜", conflict: "重逢迟疑", emotion: "怅然", accent: "rose", camera: "特写手部" } }
+        ],
+        synopsis: function (v) { return (v.who || "人物") + " · " + v.where; },
+        compose: function (v) {
+          var W_EN = { "阁楼工坊": "an attic workshop", "末班地铁": "the last metro train", "灯塔顶端": "a lighthouse top", "战后书店": "a post-war bookstore", "深夜面馆": "a midnight noodle bar", "飞船观察舱": "a starship observation deck" };
+          var T_EN = { "黎明": "at dawn", "黄昏": "at dusk", "深夜": "late at night", "雨后午后": "on a rain-washed afternoon" };
+          var C_EN = { "告别在即": "an imminent farewell", "意外发现": "an unexpected discovery", "无声守护": "silent protection", "重逢迟疑": "a hesitant reunion", "托付重任": "passing on a duty" };
+          var E_EN = { "温暖": "warm", "怅然": "wistful", "紧张": "tense", "静谧": "serene" };
+          var CA_EN = { "过肩镜头": "over-the-shoulder framing", "全景舞台": "wide theatrical staging", "特写手部": "close-up on hands", "低角度仰视": "low-angle upward gaze" };
+          var en = "Cinematic story scene: " + (v.who || "two characters") + " in " + (W_EN[v.where] || "a place") + " " + (T_EN[v.when] || "at dusk")
+            + ", the moment of " + (C_EN[v.conflict] || "a turning point") + ", " + (E_EN[v.emotion] || "warm") + " atmosphere"
+            + (v.storyDetail ? ", every prop and light shaft serving the story (worn tools, steam, scattered letters)" : "")
+            + ", " + (CA_EN[v.camera] || "over-the-shoulder") + ", " + v.accent + " color script, filmic depth and volume light, narrative richness like a movie still, " + v.ratio + " frame.";
+          var zh = "电影感叙事场景：" + (v.who || "人物") + "身处" + v.where + "，" + v.when + "，" + v.conflict + "的时刻，" + v.emotion + "氛围"
+            + (v.storyDetail ? "，所有道具与光束都服务故事（磨损工具/蒸汽/散落信件）" : "")
+            + "，" + v.camera + "，" + v.accent + "色彩脚本、电影级景深与体积光，叙事密度如电影剧照，" + v.ratio + " 画幅。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["16:9"];
+          var ac = ACCENTS[v.accent];
+          var ATMOS = {
+            "阁楼工坊": ["linear-gradient(180deg,#e8c890 0%,#a4784c 100%)", "🧰"],
+            "末班地铁": ["linear-gradient(180deg,#3a4a66 0%,#1c2434 100%)", "🚇"],
+            "灯塔顶端": ["linear-gradient(180deg,#cfd8e8 0%,#5d6b8c 100%)", "🗼"],
+            "战后书店": ["linear-gradient(180deg,#8a9078 0%,#4a4f42 100%)", "📚"],
+            "深夜面馆": ["linear-gradient(180deg,#d89a5a 0%,#3a2a1e 100%)", "🍜"],
+            "飞船观察舱": ["linear-gradient(180deg,#2a3a5e 0%,#0e1428 100%)", "🪟"]
+          };
+          var atm = ATMOS[v.where] || ATMOS["阁楼工坊"];
+          var whenGlow = { "黎明": "#fde68a55", "黄昏": "#f59e0b66", "深夜": "#3b82f644", "雨后午后": "#93c5fd44" }[v.when] || "#f59e0b55";
+          var figs = (v.who || "两个人").length > 6 ? ["🧓", "👧"] : ["🧑"];
+          var cam = v.camera === "特写手部" ? { transform: "scale(1.7) translateY(16%)", bottom: "12%" } : v.camera === "低角度仰视" ? { bottom: "2%" } : v.camera === "全景舞台" ? { bottom: "22%", transform: "scale(.85)" } : { bottom: "16%" };
+          var inner = stBx({ height: "100%", position: "relative", background: atm[0], overflow: "hidden" }, [
+            stBx({ position: "absolute", inset: 0, background: "radial-gradient(70% 55% at 30% 18%," + whenGlow + ",transparent 70%)" }),
+            stBx({ position: "absolute", right: "6%", top: "8%", fontSize: "30px", opacity: .92 }, [atm[1]]),
+            v.storyDetail ? stBx({ position: "absolute", left: "8%", bottom: "26%", display: "flex", gap: 5, fontSize: "10px", opacity: .85 }, ["🔧", "📜", "🕯️"].map(function (p, i) { return stBx({ transform: "rotate(" + (i * 8 - 8) + "deg)" }, [p], "d" + i); })) : null,
+            stBx(Object.assign({ position: "absolute", left: "34%", display: "flex", gap: 8, fontSize: "30px", transition: "all .25s" }, cam), figs.map(function (f, i) { return stBx({}, [f], "f" + i); })),
+            stBx({ position: "absolute", inset: 0, background: "radial-gradient(120% 100% at 50% 40%,transparent 58%,rgba(10,12,20,.5) 100%)" }),
+            stBx({ position: "absolute", left: 12, top: 10, display: "flex", alignItems: "center", gap: 6 }, [
+              stBx({ width: 18, height: 2.5, background: "#ffffffcc", borderRadius: 2 }),
+              stTxt(v.when + " · " + v.emotion, "6px", "#ffffffdd", 700)
+            ]),
+            stBx({ position: "absolute", right: 12, bottom: 10, textAlign: "right" }, [
+              stTxt(v.conflict, "6.5px", "#ffffffee", 800),
+              stTxt(v.camera, "5.5px", "#ffffffaa")
+            ])
+          ]);
+          return stCanvas(d[0], d[1], atm[0], [inner], 6);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
