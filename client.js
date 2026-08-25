@@ -2142,6 +2142,84 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 3D 收藏玩具 3d-collectible-toy ──
+      "3d-collectible-toy": {
+        controls: [
+          { key: "character", label: "玩具原型", type: "select", options: ["宇航员小队", "招财猫机甲", "宇航柯基", "胶片相机精灵", "和果子精灵", "像素骑士"] },
+          { key: "finish", label: "表面工艺", type: "segment", options: ["哑光 PVC", "珠光渐变", "金属电镀", "半透明果冻"] },
+          { key: "scale", label: "收藏比例", type: "segment", options: ["1/12", "1/7", "Q 版大头"] },
+          { key: "packaging", label: "包装盒", type: "switch" },
+          { key: "base", label: "主题底座", type: "switch" },
+          { key: "series", label: "系列盲盒感", type: "switch" },
+          { key: "accent", label: "主色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "lighting", label: "布光", type: "segment", options: ["棚拍三点光", "展柜顶光", "氛围逆光"] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["1:1", "4:3", "3:4"] }
+        ],
+        defaults: { character: "宇航柯基", finish: "珠光渐变", scale: "Q 版大头", packaging: true, base: true, series: true, accent: "amber", lighting: "棚拍三点光", ratio: "1:1" },
+        presets: [
+          { name: "柯基远征", icon: "🐶", patch: { character: "宇航柯基", finish: "珠光渐变", accent: "amber", base: true } },
+          { name: "招财机甲", icon: "🤖", patch: { character: "招财猫机甲", finish: "金属电镀", accent: "rose", lighting: "氛围逆光" } },
+          { name: "果冻甜心", icon: "🍬", patch: { character: "和果子精灵", finish: "半透明果冻", accent: "violet", scale: "Q 版大头", packaging: true } },
+          { name: "胶片之灵", icon: "📷", patch: { character: "胶片相机精灵", finish: "哑光 PVC", accent: "emerald", series: false } },
+          { name: "像素骑士", icon: "🛡️", patch: { character: "像素骑士", finish: "金属电镀", accent: "blue", scale: "1/7", base: true, lighting: "展柜顶光" } }
+        ],
+        synopsis: function (v) { return v.character + " · " + v.finish; },
+        compose: function (v) {
+          var C_EN = { "宇航员小队": "an astronaut crew set", "招财猫机甲": "a lucky-cat mecha", "宇航柯基": "a space corgi", "胶片相机精灵": "a film-camera spirit", "和果子精灵": "a wagashi sweet spirit", "像素骑士": "a pixel knight" };
+          var F_EN = { "哑光 PVC": "matte PVC finish", "珠光渐变": "pearlescent gradient finish", "金属电镀": "chrome electroplated finish", "半透明果冻": "translucent jelly finish" };
+          var LI_EN = { "棚拍三点光": "studio three-point lighting", "展柜顶光": "display-case top light", "氛围逆光": "moody rim backlight" };
+          var en = "Collectible designer toy render: " + (C_EN[v.character] || "a character toy") + " as a physical figure, " + (F_EN[v.finish] || "matte finish")
+            + ", " + v.scale + " scale" + (v.base ? ", on a themed display base" : "") + (v.packaging ? ", shown beside its illustrated retail box" : "")
+            + (v.series ? ", blind-box series feel with a small lineup hint" : "")
+            + ", " + (LI_EN[v.lighting] || "studio lighting") + ", " + v.accent + " lead color, subtle subsurface scattering and material micro-details, product-photography realism, " + v.ratio + " frame.";
+          var zh = "收藏级潮玩渲染：" + v.character + "实体手办，" + v.finish + "工艺，" + v.scale + "比例"
+            + (v.base ? "，配主题展示底座" : "") + (v.packaging ? "，旁附插画零售包装盒" : "")
+            + (v.series ? "，盲盒系列感（小阵容暗示）" : "")
+            + "，" + v.lighting + "，" + v.accent + "主色，次表面散射与材质微细节，产品摄影级真实感，" + v.ratio + " 画幅。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["1:1"];
+          var ac = ACCENTS[v.accent];
+          var P = stPal(false);
+          var ICON = { "宇航员小队": "👨‍🚀", "招财猫机甲": "🤖", "宇航柯基": "🐶", "胶片相机精灵": "📷", "和果子精灵": "🍡", "像素骑士": "🛡️" };
+          var finishFx = {
+            "哑光 PVC": { background: "linear-gradient(135deg," + ac + "dd," + ac + "99)" },
+            "珠光渐变": { background: "linear-gradient(135deg," + ac + ",#f0abfc 60%,#67e8f9)" },
+            "金属电镀": { background: "linear-gradient(135deg,#e2e8f0," + ac + " 50%,#1e293b)" },
+            "半透明果冻": { background: "linear-gradient(135deg," + ac + "88," + ac + "33)", backdropFilter: "blur(1px)" }
+          };
+          var glow = v.lighting === "氛围逆光" ? "0 0 24px " + ac + "88" : v.lighting === "展柜顶光" ? "0 14px 22px rgba(15,23,42,.22)" : "0 8px 16px rgba(15,23,42,.2)";
+          var headScale = v.scale === "Q 版大头" ? 1.25 : 1;
+          var inner = stBx({ height: "100%", background: "linear-gradient(180deg,#f4f6f9,#e8ecf1)", position: "relative", display: "flex", alignItems: "flex-end", justifyContent: "center", overflow: "hidden" }, [
+            stBx({ position: "absolute", left: "50%", top: "34%", transform: "translate(-50%,-50%) scale(" + headScale + ")", fontSize: "46px", filter: "drop-shadow(" + glow + ")", transition: "all .25s" }, [ICON[v.character] || "🧸"]),
+            v.lighting === "棚拍三点光" ? stBx({ position: "absolute", left: "18%", top: "12%", width: 30, height: 30, borderRadius: "50%", background: "radial-gradient(circle,#ffffffcc,transparent 70%)" }) : null,
+            v.base ? stBx({ position: "absolute", bottom: 14, width: "46%", height: 12, borderRadius: "50%", background: "linear-gradient(180deg," + ac + "44," + ac + "22)", border: "1px solid " + ac + "55", boxShadow: "0 3px 8px rgba(15,23,42,.12)" }, [
+              stBx({ position: "absolute", left: "50%", top: -3, transform: "translateX(-50%)", width: 10, height: 4, borderRadius: 2, background: ac })
+            ]) : null,
+            v.packaging ? stBx({ position: "absolute", left: 12, bottom: 14, width: 52, height: 74, borderRadius: 5, background: "linear-gradient(180deg,#ffffff,#f1f3f6)", border: "1px solid " + P.line, boxShadow: "2px 3px 8px rgba(15,23,42,.12)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }, [
+              stTxt(ICON[v.character] || "🧸", "15px"),
+              stBar("70%", 3, ac),
+              stTxt("BLIND BOX", "4.5px", P.sub, 800, { letterSpacing: ".12em" })
+            ]) : null,
+            v.series ? stBx({ position: "absolute", right: 12, top: 12, display: "flex", gap: 3 }, [0, 1, 2, 3].map(function (i) {
+              return stBx({ width: 13, height: 13, borderRadius: 4, background: i === 0 ? ac : "#ffffff", border: "1px solid " + (i === 0 ? ac : P.line), display: "flex", alignItems: "center", justifyContent: "center", fontSize: "7px" }, [i === 3 ? "?" : null], "s" + i);
+            })) : null,
+            stBx({ position: "absolute", right: 12, bottom: 10, textAlign: "right" }, [
+              stTxt(v.character + " · " + v.scale, "6px", P.text, 700),
+              stTxt(v.finish + " · " + v.lighting, "5.5px", P.sub)
+            ])
+          ]);
+          return stCanvas(d[0], d[1], "#eef1f5", [inner], 10);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
