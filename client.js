@@ -1532,6 +1532,100 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 品牌身份包 brand-identity-package ──
+      "brand-identity-package": {
+        controls: [
+          { key: "brandName", label: "品牌名", type: "text", placeholder: "例如：山屿咖啡" },
+          { key: "industry", label: "行业", type: "select", options: ["精品咖啡", "户外装备", "科技 SaaS", "花艺工作室", "精酿啤酒", "独立书店"] },
+          { key: "positioning", label: "品牌定位", type: "segment", options: ["极简克制", "温暖手作", "先锋实验", "自然有机"] },
+          { key: "logoType", label: "Logo 形态", type: "segment", options: ["字标", "图形+字标", "徽章圆形", "抽象符号"] },
+          { key: "accent", label: "主品牌色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "touchpoints", label: "触点展示数", type: "range", min: 3, max: 6, step: 1, ticks: ["3", "4", "5", "6"] },
+          { key: "typeSpecimen", label: "字体样张", type: "switch" },
+          { key: "colorSystem", label: "色彩系统", type: "switch" },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["16:9", "4:3", "1:1"] }
+        ],
+        defaults: { brandName: "山屿咖啡", industry: "精品咖啡", positioning: "自然有机", logoType: "图形+字标", accent: "emerald", touchpoints: 4, typeSpecimen: true, colorSystem: true, ratio: "16:9" },
+        presets: [
+          { name: "山屿咖啡", icon: "⛰️", patch: { brandName: "山屿咖啡", industry: "精品咖啡", positioning: "自然有机", accent: "emerald", touchpoints: 4 } },
+          { name: "旷野装备", icon: "🎒", patch: { brandName: "旷野", industry: "户外装备", positioning: "先锋实验", accent: "amber", logoType: "徽章圆形", touchpoints: 5 } },
+          { name: "云枢 SaaS", icon: "☁️", patch: { brandName: "云枢", industry: "科技 SaaS", positioning: "极简克制", accent: "blue", logoType: "字标", touchpoints: 6 } },
+          { name: "花时工作室", icon: "💐", patch: { brandName: "花时", industry: "花艺工作室", positioning: "温暖手作", accent: "rose", logoType: "图形+字标", touchpoints: 3 } },
+          { name: "暗涌精酿", icon: "🍺", patch: { brandName: "暗涌", industry: "精酿啤酒", positioning: "先锋实验", accent: "violet", logoType: "抽象符号", touchpoints: 4 } }
+        ],
+        synopsis: function (v) { return (v.brandName || "品牌") + " · " + v.positioning; },
+        compose: function (v) {
+          var IN_EN = { "精品咖啡": "specialty coffee", "户外装备": "outdoor gear", "科技 SaaS": "tech SaaS", "花艺工作室": "floral studio", "精酿啤酒": "craft beer", "独立书店": "indie bookstore" };
+          var PO_EN = { "极简克制": "minimal restrained", "温暖手作": "warm handmade", "先锋实验": "avant-garde experimental", "自然有机": "natural organic" };
+          var LO_EN = { "字标": "a wordmark", "图形+字标": "a symbol plus wordmark", "徽章圆形": "a circular badge emblem", "抽象符号": "an abstract mark" };
+          var TP = ["business card", "cup sleeve", "tote bag", "storefront sign", "app icon", "packaging box"].slice(0, v.touchpoints);
+          var en = "Brand identity package presentation for \"" + (v.brandName || "BRAND") + "\", a " + (IN_EN[v.industry] || "brand") + " brand with a " + (PO_EN[v.positioning] || "minimal") + " personality: "
+            + (LO_EN[v.logoType] || "wordmark") + " logo, " + v.accent + " primary brand color"
+            + (v.colorSystem ? ", a color system strip (primary/secondary/neutrals)" : "")
+            + (v.typeSpecimen ? ", type specimen row showing headline and body font pairing" : "")
+            + ", " + v.touchpoints + " mockup touchpoints: " + TP.join(", ")
+            + ". All panels share one grid and visual logic, brand name spelled exactly \"" + (v.brandName || "BRAND") + "\" in Simplified Chinese, " + v.ratio + " board.";
+          var zh = "品牌身份包展示板：「" + (v.brandName || "品牌名") + "」，" + v.industry + "行业，" + v.positioning + "品牌人格，"
+            + v.logoType + "形态 Logo，" + v.accent + "主品牌色"
+            + (v.colorSystem ? "，色彩系统条（主色/辅色/中性色）" : "")
+            + (v.typeSpecimen ? "，字体样张行（标题字体+正文字体搭配）" : "")
+            + "，" + v.touchpoints + " 个触点样机：名片、杯套、帆布袋、门头、应用图标、包装盒中选取。"
+            + "所有面板共享同一网格与视觉逻辑，品牌名严格拼写为「" + (v.brandName || "品牌名") + "」，" + v.ratio + " 展板。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["16:9"];
+          var ac = ACCENTS[v.accent];
+          var P = stPal(false);
+          var name = v.brandName || "品牌名";
+          var initial = name.slice(0, 1);
+          var mark = null;
+          if (v.logoType === "字标") mark = stTxt(name, "15px", ac, 900, { letterSpacing: ".12em" });
+          else if (v.logoType === "徽章圆形") mark = stBx({ width: 56, height: 56, borderRadius: "50%", border: "2px solid " + ac, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }, [stTxt(initial, "15px", ac, 900), stTxt(name, "5.5px", P.text, 700)]);
+          else if (v.logoType === "抽象符号") mark = stBx({ display: "flex", gap: 3 }, [stBx({ width: 13, height: 13, borderRadius: "50% 0 50% 50%", background: ac }), stBx({ width: 13, height: 13, borderRadius: "50% 50% 0 50%", background: ac + "77" }), stBx({ width: 13, height: 13, borderRadius: 3, border: "2px solid " + ac })]);
+          else mark = stBx({ display: "flex", alignItems: "center", gap: 7 }, [stBx({ width: 26, height: 26, borderRadius: 6, background: ac, display: "flex", alignItems: "center", justifyContent: "center" }, [stTxt(initial, "13px", "#fff", 900)]), stTxt(name, "13px", P.text, 900, { letterSpacing: ".1em" })]);
+          var TP_ICONS = ["💳 名片", "🥤 杯套", "👜 帆布袋", "🏪 门头", "📱 应用图标", "📦 包装盒"].slice(0, v.touchpoints);
+          var inner = stBx({ height: "100%", background: "#fafaf8", display: "flex", flexDirection: "column", padding: 12, gap: 8 }, [
+            stBx({ display: "flex", justifyContent: "space-between", alignItems: "center" }, [
+              stTxt("BRAND IDENTITY", "5.5px", P.sub, 700, { letterSpacing: ".24em" }),
+              stTxt(v.positioning + " · " + v.industry, "6px", P.sub)
+            ]),
+            stBx({ display: "flex", gap: 12, alignItems: "center", padding: "4px 0" }, [
+              stBx({ flex: "0 0 auto" }, [mark]),
+              stBx({ flex: 1, display: "flex", flexDirection: "column", gap: 3 }, [
+                stTxt(name + " 品牌身份系统", "10px", P.text, 800),
+                stBar("76%", 3, ac),
+                stBar("50%", 3, P.line)
+              ])
+            ]),
+            v.colorSystem ? stBx({ display: "flex", gap: 4, height: 16 }, [
+              stBx({ flex: 3, background: ac, borderRadius: "3px 0 0 3px" }),
+              stBx({ flex: 2, background: ac + "66" }),
+              stBx({ flex: 2, background: "#d8d4cb" }),
+              stBx({ flex: 3, background: "#f2efe9", borderRadius: "0 3px 3px 0", border: "1px solid " + P.line })
+            ]) : null,
+            v.typeSpecimen ? stBx({ display: "flex", alignItems: "baseline", gap: 8, padding: "3px 0" }, [
+              stTxt("山屿 Aa 咖啡", "13px", P.text, 900),
+              stTxt("正文样张：每一杯都来自单一庄园。Body specimen line.", "6.5px", P.sub)
+            ]) : null,
+            stBx({ flex: 1, display: "flex", gap: 6, alignItems: "stretch" }, TP_ICONS.map(function (t, i) {
+              return stBx({ flex: 1, borderRadius: 7, border: "1px solid " + P.line, background: "#fff", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4 }, [
+                stTxt(t.split(" ")[0], "15px"),
+                stTxt(t.split(" ")[1] || "", "6px", P.sub, 600)
+              ], "tp" + i);
+            })),
+            stBx({ display: "flex", justifyContent: "space-between" }, [stTxt("v1.0 · 2026", "5.5px", P.sub), stTxt(v.touchpoints + " touchpoints", "5.5px", P.sub)])
+          ]);
+          return stCanvas(d[0], d[1], "#fafaf8", [inner], 10);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
