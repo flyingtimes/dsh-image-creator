@@ -2297,6 +2297,88 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 历史与古风题材 history-classical-themes ──
+      "history-classical-themes": {
+        controls: [
+          { key: "dynasty", label: "朝代/时期", type: "select", options: ["盛唐", "北宋", "晚明", "战国", "魏晋", "清代市井"] },
+          { key: "form", label: "载体形式", type: "segment", options: ["长卷", "册页", "立轴", "海报"] },
+          { key: "subject", label: "题材", type: "select", options: ["宫廷仪仗", "市井长街", "山水行旅", "文人雅集", "丝路驼队", "织造工坊"] },
+          { key: "costume", label: "服饰制度", type: "switch" },
+          { key: "artifact", label: "器物考据", type: "switch" },
+          { key: "inkTone", label: "设色", type: "segment", options: ["水墨淡彩", "青绿重彩", "绢本设色", "金碧山水"] },
+          { key: "seal", label: "题跋印章", type: "switch" },
+          { key: "accent", label: "点睛色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "石青" }, { v: "violet", c: "#8b5cf6", n: "紫黛" },
+            { v: "emerald", c: "#10b981", n: "石绿" }, { v: "rose", c: "#f43f5e", n: "朱砂" },
+            { v: "amber", c: "#f59e0b", n: "赭金" }
+          ] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["16:9", "3:2", "9:16"] }
+        ],
+        defaults: { dynasty: "北宋", form: "长卷", subject: "市井长街", costume: true, artifact: true, inkTone: "绢本设色", seal: true, accent: "amber", ratio: "16:9" },
+        presets: [
+          { name: "上河长街", icon: "🏛️", patch: { dynasty: "北宋", form: "长卷", subject: "市井长街", inkTone: "绢本设色", accent: "amber" } },
+          { name: "大唐仪仗", icon: "🏮", patch: { dynasty: "盛唐", form: "立轴", subject: "宫廷仪仗", inkTone: "金碧山水", accent: "rose", ratio: "9:16" } },
+          { name: "丝路驼铃", icon: "🐪", patch: { dynasty: "晚明", form: "长卷", subject: "丝路驼队", inkTone: "青绿重彩", accent: "emerald" } },
+          { name: "兰亭雅集", icon: "🎋", patch: { dynasty: "魏晋", form: "册页", subject: "文人雅集", inkTone: "水墨淡彩", accent: "violet", seal: true } },
+          { name: "江户织坊", icon: "🧵", patch: { dynasty: "清代市井", form: "海报", subject: "织造工坊", inkTone: "绢本设色", accent: "blue" } }
+        ],
+        synopsis: function (v) { return v.dynasty + " · " + v.subject; },
+        compose: function (v) {
+          var D_EN = { "盛唐": "High Tang", "北宋": "Northern Song", "晚明": "late Ming", "战国": "Warring States", "魏晋": "Wei-Jin", "清代市井": "Qing street life" };
+          var F_EN = { "长卷": "a horizontal handscroll", "册页": "an album leaf", "立轴": "a vertical hanging scroll", "海报": "a poster" };
+          var S_EN = { "宫廷仪仗": "a court procession", "市井长街": "a bustling street scene", "山水行旅": "travelers in mountains and rivers", "文人雅集": "a literati gathering", "丝路驼队": "a Silk Road camel caravan", "织造工坊": "a weaving workshop" };
+          var I_EN = { "水墨淡彩": "ink with light color", "青绿重彩": "rich blue-green mineral pigments", "绢本设色": "ink and color on silk", "金碧山水": "gold-and-azure landscape" };
+          var en = "Historical Chinese painting in " + (F_EN[v.form] || "handscroll") + " form depicting " + (S_EN[v.subject] || "a scene") + " of the " + (D_EN[v.dynasty] || "period")
+            + ", " + (I_EN[v.inkTone] || "ink on silk") + " with " + v.accent + " accent"
+            + (v.costume ? ", period-accurate costume and rank system" : "")
+            + (v.artifact ? ", archaeologically referenced artifacts (lacquer, porcelain, bronze)" : "")
+            + (v.seal ? ", calligraphy colophons and red collector seals" : "")
+            + ", aged silk texture with subtle craquelure, museum scan quality, " + v.ratio + " format. All inscriptions in traditional-flavor Chinese.";
+          var zh = "古画风格的" + v.form + "：" + v.dynasty + (v.subject) + "，" + v.inkTone + "、" + v.accent + "点睛"
+            + (v.costume ? "，服饰制度符合时代等级" : "")
+            + (v.artifact ? "，器物考据（漆器/瓷器/青铜）有依据" : "")
+            + (v.seal ? "，题跋与鉴藏朱印" : "")
+            + "，绢本老化质感与细密断纹、博物馆扫描级画质，" + v.ratio + " 画幅，题字为传统味道汉字。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["16:9"];
+          var ac = ACCENTS[v.accent];
+          var SCENE_ICON = { "宫廷仪仗": "🏮", "市井长街": "🏯", "山水行旅": "⛰️", "文人雅集": "🎋", "丝路驼队": "🐪", "织造工坊": "🧵" };
+          var tones = {
+            "水墨淡彩": ["#f2ede1", "#8a8578"],
+            "青绿重彩": ["#e8ecdf", "#2f6e5a"],
+            "绢本设色": ["#f0e6cf", "#a4834f"],
+            "金碧山水": ["#f4ead0", "#b8923e"]
+          };
+          var T = tones[v.inkTone] || tones["绢本设色"];
+          var isScroll = v.form === "立轴";
+          var figures = ["🧑‍🎓", "🧔", "🚶"].slice(0, v.subject === "宫廷仪仗" ? 3 : 2);
+          var mountains = stBx({ position: "absolute", inset: 0, overflow: "hidden" }, [
+            stBx({ position: "absolute", left: "-6%", bottom: "18%", width: "44%", height: "52%", background: "linear-gradient(160deg,transparent 40%," + T[1] + "33 41%,transparent 60%)", borderRadius: "50% 50% 0 0 / 80% 80% 0 0" }),
+            stBx({ position: "absolute", right: "-4%", bottom: "14%", width: "38%", height: "64%", background: "linear-gradient(200deg,transparent 34%," + T[1] + "44 35%,transparent 58%)", borderRadius: "50% 50% 0 0 / 90% 90% 0 0" }),
+            stBx({ position: "absolute", left: "30%", bottom: "10%", width: "30%", height: "34%", background: "linear-gradient(180deg,transparent 30%," + ac + "26 31%,transparent 55%)", borderRadius: "50% 50% 0 0 / 70% 70% 0 0" })
+          ]);
+          var inner = stBx({ height: "100%", background: T[0], position: "relative", overflow: "hidden" }, [
+            mountains,
+            stBx({ position: "absolute", left: "6%", bottom: "16%", display: "flex", gap: 6, alignItems: "flex-end", fontSize: "17px", opacity: .9 }, figures.map(function (f, i) { return stBx({ transform: "scaleY(" + (1 - i * 0.08) + ")" }, [f], "g" + i); })),
+            stBx({ position: "absolute", right: "10%", bottom: "20%", fontSize: "24px", opacity: .95 }, [SCENE_ICON[v.subject] || "🏯"]),
+            stBx({ position: "absolute", left: 0, right: 0, bottom: 0, height: "12%", background: "linear-gradient(180deg,transparent," + T[1] + "22)" }),
+            v.seal ? [stBx({ position: "absolute", right: 14, top: 14, width: 14, height: 14, borderRadius: 2, background: "#c0392b", display: "flex", alignItems: "center", justifyContent: "center" }, [stTxt("印", "7px", "#fff", 700)]), stBx({ position: "absolute", right: 14, top: 32, writingMode: "vertical-rl", fontSize: "8px", color: T[1], letterSpacing: ".3em" }, [v.dynasty + "·" + v.subject])] : null,
+            v.artifact ? stBx({ position: "absolute", left: 14, bottom: 26, display: "flex", gap: 5, fontSize: "11px", opacity: .85 }, ["🏺", "🍶"]) : null,
+            stBx({ position: "absolute", left: "50%", bottom: 8, transform: "translateX(-50%)", display: "flex", alignItems: "center", gap: 6 }, [
+              stBx({ width: 40, height: 1, background: T[1] + "66" }),
+              stTxt(v.dynasty + " · " + v.form + " · " + v.inkTone, "6px", T[1], 700),
+              stBx({ width: 40, height: 1, background: T[1] + "66" })
+            ]),
+            stBx({ position: "absolute", inset: 0, background: "repeating-linear-gradient(93deg,rgba(140,120,90,.04) 0 3px,transparent 3px 7px)" })
+          ]);
+          return stCanvas(d[0], d[1], T[0], [inner], isScroll ? 4 : 6);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
