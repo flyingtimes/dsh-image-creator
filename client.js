@@ -1972,6 +1972,84 @@ window.__ModuleLoader__.load({
       }
     });
 
+    Object.assign(STUDIO_SCHEMA, {
+      // ── 插画与艺术风格 illustration-art-style ──
+      "illustration-art-style": {
+        controls: [
+          { key: "medium", label: "画种媒介", type: "select", options: ["扁平矢量插画", "水彩绘本", "哥特钢笔线", "厚涂油画", "日式浮世绘", "蜡笔童趣"] },
+          { key: "subject", label: "主体内容", type: "text", placeholder: "例如：屋顶上的猫与月亮" },
+          { key: "composition", label: "构图", type: "segment", options: ["中心对称", "对角线动势", "环形包围"] },
+          { key: "palette", label: "配色", type: "segment", options: ["高饱和撞色", "低饱和灰调", "同色系渐变", "黑金"] },
+          { key: "accent", label: "主色", type: "color", options: [
+            { v: "blue", c: "#3b82f6", n: "蓝" }, { v: "violet", c: "#8b5cf6", n: "紫" },
+            { v: "emerald", c: "#10b981", n: "绿" }, { v: "rose", c: "#f43f5e", n: "玫红" },
+            { v: "amber", c: "#f59e0b", n: "琥珀" }
+          ] },
+          { key: "brush", label: "笔触质感", type: "switch" },
+          { key: "textureBg", label: "纸质纹理", type: "switch" },
+          { key: "mood", label: "情绪", type: "segment", options: ["宁静", "神秘", "活泼", "忧郁"] },
+          { key: "ratio", label: "画幅比例", type: "segment", options: ["1:1", "3:4", "16:9"] }
+        ],
+        defaults: { medium: "水彩绘本", subject: "屋顶上的猫与月亮", composition: "中心对称", palette: "同色系渐变", accent: "violet", brush: true, textureBg: true, mood: "宁静", ratio: "1:1" },
+        presets: [
+          { name: "月夜屋顶", icon: "🌙", patch: { medium: "水彩绘本", subject: "屋顶上的猫与月亮", mood: "宁静", accent: "violet", palette: "同色系渐变" } },
+          { name: "霓虹街角", icon: "🎭", patch: { medium: "扁平矢量插画", subject: "雨天便利店的霓虹倒影", mood: "神秘", accent: "rose", palette: "高饱和撞色", composition: "对角线动势" } },
+          { name: "墨线怪谈", icon: "🖋️", patch: { medium: "哥特钢笔线", subject: "荆棘丛生的废弃钟楼", mood: "忧郁", accent: "blue", palette: "黑金", brush: true } },
+          { name: "浮世绘浪", icon: "🌊", patch: { medium: "日式浮世绘", subject: "巨浪下的渔船与富士山", mood: "宁静", accent: "blue", palette: "同色系渐变", ratio: "16:9" } },
+          { name: "蜡笔午后", icon: "🖍️", patch: { medium: "蜡笔童趣", subject: "开满向日葵的后院", mood: "活泼", accent: "amber", palette: "高饱和撞色", textureBg: true } }
+        ],
+        synopsis: function (v) { return (v.subject || "插画") + " · " + v.medium; },
+        compose: function (v) {
+          var M_EN = { "扁平矢量插画": "flat vector illustration", "水彩绘本": "watercolor storybook illustration", "哥特钢笔线": "gothic pen-and-ink linework", "厚涂油画": "impasto oil painting", "日式浮世绘": "ukiyo-e woodblock style", "蜡笔童趣": "crayon children illustration" };
+          var C_EN = { "中心对称": "centered symmetrical composition", "对角线动势": "dynamic diagonal composition", "环形包围": "circular framing composition" };
+          var PA_EN = { "高饱和撞色": "high-saturation clashing colors", "低饱和灰调": "desaturated muted tones", "同色系渐变": "analogous gradient palette", "黑金": "black and gold" };
+          var MO_EN = { "宁静": "serene", "神秘": "mysterious", "活泼": "playful", "忧郁": "melancholic" };
+          var en = (M_EN[v.medium] || "illustration") + " of \"" + (v.subject || "a subject") + "\""
+            + ", " + (C_EN[v.composition] || "centered composition") + ", " + (PA_EN[v.palette] || "palette") + " with " + v.accent + " as the lead color, " + (MO_EN[v.mood] || "serene") + " mood"
+            + (v.brush ? ", visible brush/craft texture" : ", smooth flat finish")
+            + (v.textureBg ? ", paper-grain background" : "")
+            + ", coherent light logic, finished gallery-grade artwork with intentional edge treatment, " + v.ratio + " format. Subject must read clearly at first glance.";
+          var zh = v.medium + "：「" + (v.subject || "主体") + "」，" + v.composition + "，" + v.palette + "、" + v.accent + "主色，" + v.mood + "情绪"
+            + (v.brush ? "，可见笔触/手作质感" : "，平滑均匀收面")
+            + (v.textureBg ? "，纸质纹理背景" : "")
+            + "，统一光逻辑、画廊级完成度与考究的边缘处理，" + v.ratio + " 画幅。主体一眼可读。";
+          return { en: en, zh: zh };
+        },
+        render: function (v) {
+          var d = RATIO_DIMS[v.ratio] || RATIO_DIMS["1:1"];
+          var ac = ACCENTS[v.accent];
+          var dark = v.palette === "黑金";
+          var P = dark ? { bg: "#12100c", text: "#f0e6d2", sub: "#a89a7c", line: "rgba(240,230,210,.2)" } : stPal(false);
+          var sat = v.palette === "高饱和撞色" ? ["#f43f5e", "#3b82f6", "#f59e0b"] : v.palette === "低饱和灰调" ? ["#a8a29e", "#78716c", "#d6d3d1"] : v.palette === "黑金" ? ["#f0c75e", "#8a6d2f", "#3a2f18"] : [ac, ac + "88", ac + "44"];
+          var medFx = {
+            "扁平矢量插画": { borderRadius: 0 },
+            "水彩绘本": { borderRadius: "30% 70% 70% 30% / 30% 30% 70% 70%", filter: "blur(.3px)" },
+            "哥特钢笔线": { borderRadius: 0 },
+            "厚涂油画": { borderRadius: "8%", filter: "contrast(1.1)" },
+            "日式浮世绘": { borderRadius: 0 },
+            "蜡笔童趣": { borderRadius: "14% 24% 18% 28%", filter: "saturate(1.15)" }
+          }[v.medium] || {};
+          var subjectIcon = { cat: "🐈", moon: "🌙" };
+          var inner = stBx({ height: "100%", background: dark ? P.bg : "#f8f6f1", position: "relative", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }, [
+            v.textureBg ? stBx({ position: "absolute", inset: 0, background: "repeating-linear-gradient(31deg,rgba(120,110,90,.05) 0 2px,transparent 2px 4px)" }) : null,
+            stBx(Object.assign({ position: "relative", width: "62%", aspectRatio: "1", background: "linear-gradient(135deg," + sat[0] + "," + sat[1] + " 62%," + sat[2] + ")", display: "flex", alignItems: "center", justifyContent: "center", border: v.medium === "哥特钢笔线" ? "2px solid " + (dark ? "#f0e6d2" : "#1d1a14") : "none", transform: v.composition === "对角线动势" ? "rotate(-8deg)" : v.composition === "环形包围" ? "rotate(0deg)" : "none", transition: "all .25s" }, medFx), [
+              stBx({ fontSize: "38px", transform: "translateY(-4%)" }, ["🐈"]),
+              v.mood === "神秘" ? stBx({ position: "absolute", right: "-8%", top: "-10%", fontSize: "16px" }, ["✦"]) : null,
+              v.mood === "宁静" ? stBx({ position: "absolute", left: "-10%", bottom: "-8%", fontSize: "18px", opacity: .8 }, ["🌙"]) : null,
+              v.mood === "活泼" ? stBx({ position: "absolute", right: "-12%", bottom: "-6%", fontSize: "14px" }, ["✿"]) : null,
+              v.mood === "忧郁" ? stBx({ position: "absolute", left: "8%", top: "-14%", fontSize: "13px", opacity: .7 }, ["☂"]) : null
+            ]),
+            v.brush ? stBx({ position: "absolute", inset: 0, background: "radial-gradient(90% 80% at 50% 50%,transparent 60%,rgba(30,26,20,.14) 100%)" }) : null,
+            stBx({ position: "absolute", left: 12, bottom: 10, right: 12, display: "flex", justifyContent: "space-between" }, [
+              stTxt((v.subject || "").slice(0, 14), "6px", P.sub, 600),
+              stTxt(v.medium, "6px", ac, 700)
+            ])
+          ]);
+          return stCanvas(d[0], d[1], dark ? P.bg : "#f8f6f1", [inner], 6);
+        }
+      }
+    });
+
     // MARKER-STUDIO-REGISTRY
     Object.assign(STUDIO_SCHEMA, {
       // ── 信息图引擎 infographic-engine ──
